@@ -342,7 +342,8 @@
 <div class="toast" id="toast"></div>
 
 <script type="module">
-import { joinRoom } from 'https://esm.run/trystero@0.27.0';
+import { joinRoom, defaultRelayUrls } from 'https://esm.run/trystero@0.27.0';
+import { schnorr } from 'https://esm.run/@noble/secp256k1@3';
 
 const APP_ID = 'chat-nhanh-p2p-vn-2026';
 const MAX_MSGS = 300;
@@ -549,9 +550,97 @@ function sanitizeMsg(m) {
   return { id, uid: clean(m.uid, 40), name: clean(m.name, 40) || 'Ẩn danh', text, ts, reactions };
 }
 
+/* ---------- WebSocket relay fallback ----------
+ * Direct WebRTC links are often blocked (4G CGNAT, office firewalls, routers
+ * without hairpin NAT). Every member also keeps WebSockets open to a few public
+ * Nostr relays and broadcasts the same events there, end-to-end encrypted with
+ * the room key (AES-GCM). Receivers de-duplicate, so peers that do connect
+ * directly just get each event twice. Ephemeral kinds: relays don't store them. */
+const SESSION = randId(12);
+const RELAYS_PER_ROOM = 8;
+const enc = new TextEncoder(), dec = new TextDecoder();
+const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+const sha256 = async (s) => new Uint8Array(await crypto.subtle.digest('SHA-256', typeof s === 'string' ? enc.encode(s) : s));
+const toB64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
+const fromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+function createRelayBus(r, k, onData) {
+  let closed = false;
+  const socks = new Map(); // url -> WebSocket
+  const seen = new Set();
+  let pending = [];        // [ts, frame] sent before any socket was open
+  const { secretKey, publicKey } = schnorr.keygen();
+  const pubkey = hex(publicKey);
+  const subId = randId(10);
+  const ready = (async () => {
+    const topic = hex(await sha256('chat-nhanh-relay|' + APP_ID + '|' + r + '|' + k));
+    const key = await crypto.subtle.importKey('raw', await sha256('chat-nhanh-key|' + r + '|' + k), 'AES-GCM', false, ['encrypt', 'decrypt']);
+    const kind = 20000 + (parseInt(topic.slice(0, 8), 16) % 10000);
+    // Same room => same relay subset for everyone.
+    const urls = [...defaultRelayUrls];
+    const start = parseInt(topic.slice(8, 16), 16) % urls.length;
+    return { topic, key, kind, urls: Array.from({ length: Math.min(RELAYS_PER_ROOM, urls.length) }, (_, i) => urls[(start + i) % urls.length]) };
+  })();
+
+  const connect = (url, ctx, delay = 3000) => {
+    if (closed) return;
+    let ws;
+    try { ws = new WebSocket(url); } catch { return; }
+    socks.set(url, ws);
+    ws.onopen = () => {
+      delay = 3000;
+      ws.send(JSON.stringify(['REQ', subId, { kinds: [ctx.kind], '#x': [ctx.topic], since: Math.floor(Date.now() / 1000) - 30 }]));
+      const now = Date.now();
+      pending = pending.filter(([t]) => now - t < 30000);
+      for (const [, f] of pending) ws.send(f);
+    };
+    ws.onmessage = async (ev) => {
+      let m; try { m = JSON.parse(ev.data); } catch { return; }
+      if (m[0] !== 'EVENT' || m[1] !== subId || !m[2]) return;
+      const e = m[2];
+      if (seen.has(e.id) || e.kind !== ctx.kind || !e.tags?.some((t) => t[0] === 'x' && t[1] === ctx.topic)) return;
+      seen.add(e.id); if (seen.size > 5000) seen.clear();
+      try {
+        const [iv, ct] = String(e.content).split('.');
+        const p = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(iv) }, ctx.key, fromB64(ct))));
+        if (p && p.s !== SESSION && typeof p.t === 'string') onData(p.t, p.d, clean(p.u, 40));
+      } catch { /* not ours / wrong key */ }
+    };
+    ws.onclose = () => {
+      if (socks.get(url) === ws) socks.delete(url);
+      if (!closed) setTimeout(() => connect(url, ctx, Math.min(delay * 2, 120000)), delay);
+    };
+    ws.onerror = () => {};
+  };
+  ready.then((ctx) => { for (const u of ctx.urls) connect(u, ctx); }).catch((e) => console.warn('relay bus', e));
+
+  return {
+    async send(t, d) {
+      if (closed) return;
+      const ctx = await ready;
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, ctx.key, enc.encode(JSON.stringify({ s: SESSION, u: myUid, t, d }))));
+      const ev = { kind: ctx.kind, tags: [['x', ctx.topic]], created_at: Math.floor(Date.now() / 1000), content: toB64(iv) + '.' + toB64(ct), pubkey };
+      const id = await sha256(JSON.stringify([0, ev.pubkey, ev.created_at, ev.kind, ev.tags, ev.content]));
+      const frame = JSON.stringify(['EVENT', { ...ev, id: hex(id), sig: hex(await schnorr.signAsync(id, secretKey)) }]);
+      let sent = 0;
+      for (const ws of socks.values()) if (ws.readyState === 1) { ws.send(frame); sent++; }
+      if (!sent) pending.push([Date.now(), frame]);
+    },
+    openCount: () => [...socks.values()].filter((ws) => ws.readyState === 1).length,
+    close() { closed = true; for (const ws of socks.values()) try { ws.close(); } catch {} socks.clear(); },
+  };
+}
+let bus = null;
+let busTimer = null;
+const relaySeen = new Map(); // uid -> last heartbeat (ms)
+const isRelayPid = (pid) => typeof pid === 'string' && pid.startsWith('relay:');
+
 /* ---------- join / leave ---------- */
 async function enterRoom(r, k, nameHint) {
   if (room) { const old = room; room = null; try { await old.leave(); } catch {} }
+  if (bus) { const old = bus; bus = null; old.send('bye', {}).finally(() => setTimeout(() => old.close(), 1500)); }
+  clearInterval(busTimer); relaySeen.clear();
   peers.clear();
   for (const t of typingPeers.values()) clearTimeout(t);
   typingPeers.clear();
@@ -575,11 +664,13 @@ async function enterRoom(r, k, nameHint) {
     return;
   }
   // Wrap Trystero actions as [send(data, peerId?), onMessage(fn(data, peerId))].
+  // The same handlers also receive events arriving over the relay fallback.
+  const handlers = {};
   const mk = (name) => {
     const a = room.makeAction(name);
     return [
       (data, pid) => Promise.resolve(a.send(data, pid ? { target: pid } : undefined)).catch((e) => console.warn(name, e)),
-      (fn) => a.onMessage((d, ctx) => fn(d, ctx?.peerId)),
+      (fn) => { handlers[name] = fn; a.onMessage((d, ctx) => fn(d, ctx?.peerId)); },
     ];
   };
   let selfId = '';
@@ -590,8 +681,55 @@ async function enterRoom(r, k, nameHint) {
   const [sendTyping, getTyping] = mk('typing');
   const [sendHist, getHist] = mk('hist');
   const [sendRName, getRName] = mk('rname');
-  act = { sendHello, sendMsg, sendReact, sendTyping, sendHist, sendRName };
   const thisRoom = room;
+  const thisBus = bus = createRelayBus(r, k, (t, d, u) => onRelay(t, d, u));
+  // Broadcasts go both ways; targeted sends (pid) are direct-only.
+  const both = (direct, t) => (data, pid) => { direct(data, pid); if (!pid) thisBus.send(t, data); };
+  act = { sendHello: both(sendHello, 'hello'), sendMsg: both(sendMsg, 'msg'), sendReact: both(sendReact, 'react'),
+    sendTyping: both(sendTyping, 'typing'), sendHist, sendRName: both(sendRName, 'rname') };
+
+  const directUids = () => new Set([...peers].filter(([pid]) => !isRelayPid(pid)).map(([, p]) => p.uid));
+  function onRelay(t, d, u) {
+    if (room !== thisRoom || !u || u === myUid) return;
+    const pid = 'relay:' + u;
+    if (t === 'bye') {
+      relaySeen.delete(u);
+      if (peers.delete(pid)) { renderPeople(); renderHeader(); }
+      return;
+    }
+    if (t === 'hello') {
+      if (!d || clean(d.uid, 40) !== u) return;
+      relaySeen.set(u, Date.now());
+      if (directUids().has(u)) return; // already connected directly
+      const isNew = !peers.has(pid);
+      handlers.hello?.(d, pid);
+      if (isNew) {
+        // Introduce ourselves right away, and let the lowest uid share recent history.
+        setTimeout(() => thisBus.send('hello', hello()), 300 + Math.random() * 700);
+        const uids = [myUid, ...[...peers.values()].map((p) => p.uid)].filter(Boolean).sort();
+        if (uids[0] === myUid && messages.length) {
+          let list = messages.slice(-60);
+          while (list.length > 1 && JSON.stringify(list).length > 30000) list = list.slice(Math.ceil(list.length / 4));
+          setTimeout(() => thisBus.send('hist', list), 1500);
+        }
+      }
+      return;
+    }
+    if (handlers[t] && ['msg', 'react', 'typing', 'rname', 'hist'].includes(t)) {
+      if (t !== 'msg' && t !== 'hist' && !peers.has(pid) && !directUids().has(u)) return;
+      handlers[t](d, pid);
+    }
+  }
+  // Heartbeat + expiry for members seen only through the relays.
+  busTimer = setInterval(() => {
+    if (room !== thisRoom) return;
+    thisBus.send('hello', hello());
+    let changed = false;
+    for (const [pid, p] of peers) {
+      if (isRelayPid(pid) && (Date.now() - (relaySeen.get(p.uid) || 0) > 75000 || directUids().has(p.uid))) { peers.delete(pid); changed = true; }
+    }
+    if (changed) { renderPeople(); renderHeader(); }
+  }, 25000);
 
   // Surface network problems instead of silently showing "Chỉ có bạn".
   room.onError?.((e) => {
@@ -607,13 +745,14 @@ async function enterRoom(r, k, nameHint) {
   });
 
   const hello = () => ({ uid: myUid, name: myName, room: current.name, roomRenamedAt: current.renamedAt || 0 });
+  thisBus.send('hello', hello());
 
   room.onPeerJoin(({ peerId: pid }) => {
     if (room !== thisRoom) return;
     peers.set(pid, { uid: '', name: 'Đang kết nối…' });
     sendHello(hello(), pid);
     // One online member (lowest id among those already here) sends history to the newcomer.
-    const ids = [selfId, ...[...peers.keys()].filter((x) => x !== pid)].sort();
+    const ids = [selfId, ...[...peers.keys()].filter((x) => x !== pid && !isRelayPid(x))].sort();
     if (ids[0] === selfId && messages.length) sendHist(messages.slice(-MAX_MSGS), pid);
     renderPeople(); renderHeader();
   });
@@ -625,7 +764,9 @@ async function enterRoom(r, k, nameHint) {
   });
   getHello((d, pid) => {
     if (room !== thisRoom || !d) return;
-    peers.set(pid, { uid: clean(d.uid, 40), name: clean(d.name, 40) || 'Ẩn danh' });
+    const uid = clean(d.uid, 40);
+    peers.set(pid, { uid, name: clean(d.name, 40) || 'Ẩn danh' });
+    if (!isRelayPid(pid)) peers.delete('relay:' + uid); // direct link wins over relay
     // Adopt room name if the other side renamed more recently.
     const at = Number(d.roomRenamedAt) || 0;
     if (d.room && at > (current.renamedAt || 0)) {
@@ -760,7 +901,8 @@ function renderHeader() {
   updateTitle();
   const n = peers.size + 1;
   $('onlineDot').classList.toggle('off', peers.size === 0);
-  $('onlineText').textContent = peers.size === 0 ? (netWarn || 'Chỉ có bạn • chờ bạn bè vào') : n + ' người đang online';
+  $('onlineText').textContent = peers.size === 0 ? (netWarn || 'Chỉ có bạn • chờ bạn bè vào')
+    : n + ' người đang online' + ([...peers.keys()].some(isRelayPid) ? ' • qua máy chủ' : '');
   $('onlineText').title = 'Mã phòng: ' + current.r;
 }
 function renderPeople() {
@@ -941,6 +1083,7 @@ $('search').addEventListener('input', (e) => {
 $('clearSearch').addEventListener('click', () => {
   searchQ = ''; $('search').value = ''; $('clearSearch').style.display = 'none'; renderMessages(true);
 });
+window.addEventListener('pagehide', () => { bus?.send('bye', {}); });
 window.addEventListener('hashchange', () => {
   const h = parseHash();
   if (h && (!current || h.r !== current.r)) enterRoom(h.r, h.k, h.n);
