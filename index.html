@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chat nhanh</title>
+<link rel="icon" id="favicon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
@@ -626,6 +627,7 @@ async function enterRoom(r, k, nameHint) {
     for (const [pid, p] of peers) if (p.uid === m.uid) { clearTimeout(typingPeers.get(pid)); typingPeers.delete(pid); }
     renderTyping();
     renderMessages(nearBottom());
+    if (m.uid !== myUid && !isViewing()) { unread++; updateTitle(); }
   });
   getHist((list) => {
     if (room !== thisRoom || !Array.isArray(list)) return;
@@ -701,11 +703,46 @@ function renderRooms() {
     ul.appendChild(li);
   }
 }
+/* ---------- unread badge (tab title + favicon) ---------- */
+let unread = 0, lastBadge = null;
+const isViewing = () => !document.hidden && document.hasFocus();
+function updateTitle() {
+  const base = (current ? current.name + ' – ' : '') + 'Chat nhanh';
+  document.title = unread ? '(' + (unread > 99 ? '99+' : unread) + ') ' + base : base;
+  drawFavicon(unread);
+}
+function drawFavicon(n) {
+  if (n === lastBadge) return;
+  lastBadge = n;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  // Blue chat bubble.
+  g.fillStyle = '#0b57d0';
+  g.beginPath(); g.roundRect(4, 6, 52, 40, 12); g.fill();
+  g.beginPath(); g.moveTo(14, 42); g.lineTo(10, 58); g.lineTo(28, 44); g.fill();
+  g.fillStyle = '#fff';
+  for (const x of [18, 30, 42]) { g.beginPath(); g.arc(x, 26, 4, 0, 7); g.fill(); }
+  if (n > 0) {
+    // Red badge with count in the top-right corner.
+    const t = n > 9 ? '9+' : String(n);
+    g.fillStyle = '#d93025'; g.strokeStyle = '#fff'; g.lineWidth = 4;
+    g.beginPath(); g.arc(46, 18, 17, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#fff'; g.font = 'bold 24px Roboto, Arial, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(t, 46, 19);
+  }
+  $('favicon').href = c.toDataURL('image/png');
+}
+function clearUnread() { if (isViewing() && unread) { unread = 0; updateTitle(); } }
+document.addEventListener('visibilitychange', clearUnread);
+window.addEventListener('focus', clearUnread);
+drawFavicon(0);
+
 function renderHeader() {
   const me = $('meBtn'); me.replaceChildren(avatar(myName || '?', 32)); me.title = (myName || '') + ' – bấm để đổi tên';
   if (!current) return;
   $('roomName').textContent = current.name;
-  document.title = current.name + ' – Chat nhanh';
+  updateTitle();
   const n = peers.size + 1;
   $('onlineDot').classList.toggle('off', peers.size === 0);
   $('onlineText').textContent = peers.size === 0 ? 'Chỉ có bạn • chờ bạn bè vào' : n + ' người đang online';
