@@ -401,9 +401,32 @@
 
 <div class="toast" id="toast"></div>
 
+<script>
+// Plain (non-module) watchdog: if the app fails to load or crashes on start,
+// say so on screen instead of leaving an empty chat.
+(function () {
+  function show(msg) {
+    var t = document.getElementById('onlineText');
+    if (t) t.textContent = '⚠ ' + msg;
+    var e = document.getElementById('messages');
+    if (e && !e.querySelector('.boot-err')) {
+      var d = document.createElement('div'); d.className = 'empty boot-err';
+      d.innerHTML = '<b>Ứng dụng chưa chạy được</b>';
+      d.appendChild(document.createTextNode(msg + ' – thử tải lại trang (Ctrl+F5) hoặc cập nhật trình duyệt.'));
+      e.prepend(d);
+    }
+  }
+  window.addEventListener('error', function (ev) { if (!window.__chatStarted) show('Lỗi: ' + (ev.message || 'không rõ')); });
+  setTimeout(function () {
+    if (!window.__chatLoaded) show('Không tải được thư viện kết nối');
+    else if (!window.__chatStarted) show('Khởi động bị treo');
+  }, 15000);
+})();
+</script>
 <script type="module">
-import { joinRoom, defaultRelayUrls } from 'https://esm.run/trystero@0.27.0';
-import { schnorr } from 'https://esm.run/@noble/secp256k1@3';
+// Bundled locally (see lib/p2p-entry.mjs) so a slow or blocked CDN can't break the app.
+import { joinRoom, defaultRelayUrls, schnorr } from './lib/p2p.mjs';
+window.__chatLoaded = true;
 
 const APP_ID = 'chat-nhanh-p2p-vn-2026';
 const MAX_MSGS = 300;
@@ -644,7 +667,9 @@ function sanitizeMsg(m) {
  * the room key (AES-GCM). Receivers de-duplicate, so peers that do connect
  * directly just get each event twice. Ephemeral kinds: relays don't store them. */
 const SESSION = randId(12);
-const RELAYS_PER_ROOM = 8;
+const RELAYS_PER_ROOM = 10;
+// Relays seen refusing our short-lived event kinds.
+const BAD_RELAYS = new Set(['wss://relay.wavlake.com']);
 const enc = new TextEncoder(), dec = new TextDecoder();
 const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 const sha256 = async (s) => new Uint8Array(await crypto.subtle.digest('SHA-256', typeof s === 'string' ? enc.encode(s) : s));
@@ -664,7 +689,7 @@ function createRelayBus(r, k, onData, relayLimit = RELAYS_PER_ROOM) {
     const key = await crypto.subtle.importKey('raw', await sha256('chat-nhanh-key|' + r + '|' + k), 'AES-GCM', false, ['encrypt', 'decrypt']);
     const kind = 20000 + (parseInt(topic.slice(0, 8), 16) % 10000);
     // Same room => same relay subset for everyone.
-    const urls = [...defaultRelayUrls];
+    const urls = defaultRelayUrls.filter((u) => !BAD_RELAYS.has(u));
     const start = parseInt(topic.slice(8, 16), 16) % urls.length;
     return { topic, key, kind, urls: Array.from({ length: Math.min(relayLimit, urls.length) }, (_, i) => urls[(start + i) % urls.length]) };
   })();
@@ -683,6 +708,7 @@ function createRelayBus(r, k, onData, relayLimit = RELAYS_PER_ROOM) {
     };
     ws.onmessage = async (ev) => {
       let m; try { m = JSON.parse(ev.data); } catch { return; }
+      if (m[0] === 'OK' && m[2] === false) { console.warn('[relay refused]', url, m[3]); return; }
       if (m[0] !== 'EVENT' || m[1] !== subId || !m[2]) return;
       const e = m[2];
       if (seen.has(e.id) || e.kind !== ctx.kind || !e.tags?.some((t) => t[0] === 'x' && t[1] === ctx.topic)) return;
@@ -777,12 +803,22 @@ async function enterRoom(r, k, nameHint) {
   renderRooms(); renderHeader(); renderMessages(true); renderPeople(); renderTyping();
   closeSideMobile();
 
-  try {
-    room = joinRoom({ appId: APP_ID, password: k }, r);
-  } catch (e) {
-    console.error(e);
-    $('onlineText').textContent = 'Không kết nối được: ' + (e.message || e);
-    return;
+  // Without WebRTC (some in-app browsers) or if joining fails, keep going on the relays alone.
+  const relayOnlyRoom = () => ({
+    makeAction: () => ({ send: () => {}, onMessage: () => {} }),
+    onPeerJoin() {}, onPeerLeave() {}, onError() {},
+    getSelf: () => Promise.resolve({ peerId: 'relay-only' }),
+    leave: () => Promise.resolve(),
+  });
+  if (typeof RTCPeerConnection === 'undefined') {
+    room = relayOnlyRoom();
+  } else {
+    try {
+      room = joinRoom({ appId: APP_ID, password: k }, r);
+    } catch (e) {
+      console.error('joinRoom failed, relay only', e);
+      room = relayOnlyRoom();
+    }
   }
   // Wrap Trystero actions as [send(data, peerId?), onMessage(fn(data, peerId))].
   // The same handlers also receive events arriving over the relay fallback.
@@ -806,10 +842,49 @@ async function enterRoom(r, k, nameHint) {
   const thisBus = bus = createRelayBus(r, k, (t, d, u) => onRelay(t, d, u));
   // Broadcasts go both ways; targeted sends (pid) are direct-only.
   const both = (direct, t) => (data, pid) => { direct(data, pid); if (!pid) thisBus.send(t, data); };
+  // "Typing" is chatty: over the relays send "on" at most every 5s (relays rate-limit).
+  let lastRelayTyping = 0;
+  const typingBoth = (on, pid) => {
+    sendTyping(on, pid);
+    if (pid) return;
+    if (!on || Date.now() - lastRelayTyping > 5000) { lastRelayTyping = on ? Date.now() : 0; thisBus.send('typing', on); }
+  };
   act = { sendHello: both(sendHello, 'hello'), sendMsg: both(sendMsg, 'msg'), sendReact: both(sendReact, 'react'),
-    sendTyping: both(sendTyping, 'typing'), sendHist, sendRName: both(sendRName, 'rname') };
+    sendTyping: typingBoth, sendHist, sendRName: both(sendRName, 'rname') };
 
   const directUids = () => new Set([...peers].filter(([pid]) => !isRelayPid(pid)).map(([, p]) => p.uid));
+  const onRelayNow = (uid) => Date.now() - (relaySeen.get(uid) || 0) < 75000;
+  // Bridge between the two networks, so a member who can reach only one of them
+  // (direct links but no relay, or relay only) still gets and delivers everything.
+  function bridge(t, data, fromPid, senderUid) {
+    if (!fromPid) return;
+    if (!isRelayPid(fromPid)) {
+      if (!onRelayNow(senderUid)) setTimeout(() => thisBus.send(t, data), 200 + Math.random() * 800);
+    } else if ([...peers].some(([p, x]) => !isRelayPid(p) && x.uid && !onRelayNow(x.uid))) {
+      (t === 'msg' ? sendMsg : sendReact)(data);
+    }
+  }
+
+  // History for newcomers: ask the room; one member answers in small chunks
+  // (relays refuse big events), the others see the answer and stand down.
+  const pendingHist = new Map(); // requester uid -> timer
+  const askHistory = () => thisBus.send('histreq', { since: messages.length ? messages[messages.length - 1].ts : 0 });
+  setTimeout(() => { if (room === thisRoom) askHistory(); }, 2500);
+  setTimeout(() => { if (room === thisRoom) askHistory(); }, 12000);
+  function answerHistory(to, since) {
+    const list = messages.filter((m) => m.ts > since).slice(-120);
+    if (!list.length || pendingHist.has(to)) return;
+    pendingHist.set(to, setTimeout(() => {
+      pendingHist.delete(to);
+      let chunk = [];
+      const flush = () => { if (chunk.length) thisBus.send('hist', { to, list: chunk }); chunk = []; };
+      for (const m of list) {
+        chunk.push(m);
+        if (JSON.stringify(chunk).length > 7000) { const last = chunk.pop(); flush(); chunk = [last]; }
+      }
+      flush();
+    }, 300 + Math.random() * 2500));
+  }
   function onRelay(t, d, u) {
     if (room !== thisRoom || !u || u === myUid) return;
     const pid = 'relay:' + u;
@@ -824,20 +899,20 @@ async function enterRoom(r, k, nameHint) {
       if (directUids().has(u)) return; // already connected directly
       const isNew = !peers.has(pid);
       handlers.hello?.(d, pid);
-      if (isNew) {
-        // Introduce ourselves right away, and let the lowest uid share recent history.
-        setTimeout(() => thisBus.send('hello', hello()), 300 + Math.random() * 700);
-        const uids = [myUid, ...[...peers.values()].map((p) => p.uid)].filter(Boolean).sort();
-        if (uids[0] === myUid && messages.length) {
-          let list = messages.slice(-60);
-          while (list.length > 1 && JSON.stringify(list).length > 30000) list = list.slice(Math.ceil(list.length / 4));
-          setTimeout(() => thisBus.send('hist', list), 1500);
-        }
-      }
+      // Introduce ourselves right away so the newcomer sees us without waiting for the heartbeat.
+      if (isNew) setTimeout(() => thisBus.send('hello', hello()), 300 + Math.random() * 700);
       return;
     }
-    if (handlers[t] && ['msg', 'react', 'typing', 'rname', 'hist'].includes(t)) {
-      if (t !== 'msg' && t !== 'hist' && !peers.has(pid) && !directUids().has(u)) return;
+    if (t === 'histreq') { answerHistory(u, Number(d?.since) || 0); return; }
+    if (t === 'hist') {
+      if (Array.isArray(d)) { handlers.hist?.(d, pid); return; } // older clients
+      if (!d || !Array.isArray(d.list)) return;
+      if (d.to === myUid) handlers.hist?.(d.list, pid);
+      else { clearTimeout(pendingHist.get(d.to)); pendingHist.delete(d.to); } // someone else answered
+      return;
+    }
+    if (handlers[t] && ['msg', 'react', 'typing', 'rname'].includes(t)) {
+      if (t !== 'msg' && !peers.has(pid) && !directUids().has(u)) return;
       handlers[t](d, pid);
     }
   }
@@ -896,11 +971,12 @@ async function enterRoom(r, k, nameHint) {
     }
     renderPeople(); renderHeader(); renderTyping();
   });
-  getMsg((d) => {
+  getMsg((d, pid) => {
     if (room !== thisRoom) return;
     const m = sanitizeMsg(d);
     if (!m || messages.some((x) => x.id === m.id)) return;
     messages.push(m); saveMsgs();
+    bridge('msg', m, pid, m.uid);
     for (const [pid, p] of peers) if (p.uid === m.uid) { clearTimeout(typingPeers.get(pid)); typingPeers.delete(pid); }
     renderTyping();
     renderMessages(nearBottom());
@@ -916,10 +992,13 @@ async function enterRoom(r, k, nameHint) {
     }
     if (added) { saveMsgs(); renderMessages(true); }
   });
-  getReact((d) => {
+  getReact((d, pid) => {
     if (room !== thisRoom || !d) return;
     if (!EMOJIS.includes(d.e)) return;
+    const m = messages.find((x) => x.id === clean(d.id, 40));
+    const had = !!m && (m.reactions?.[d.e] || []).some((x) => x.u === clean(d.u, 40));
     applyReact(clean(d.id, 40), d.e, clean(d.u, 40), clean(d.n, 40), !!d.on);
+    if (m && had !== !!d.on) bridge('react', d, pid, clean(d.u, 40)); // forward only real changes
   });
   getTyping((on, pid) => {
     if (room !== thisRoom) return;
@@ -1018,11 +1097,16 @@ function updateTitle() {
 function drawFavicon(n) {
   if (n === lastBadge) return;
   lastBadge = n;
+  try { paintFavicon(n); } catch (e) { console.warn('favicon', e); } // cosmetic: never break the app
+}
+function paintFavicon(n) {
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const g = c.getContext('2d');
-  // Blue chat bubble.
+  // Blue chat bubble (manual rounded rect: roundRect is missing on older Safari).
   g.fillStyle = '#0b57d0';
-  g.beginPath(); g.roundRect(4, 6, 52, 40, 12); g.fill();
+  g.beginPath();
+  g.moveTo(16, 6); g.arcTo(56, 6, 56, 46, 12); g.arcTo(56, 46, 4, 46, 12); g.arcTo(4, 46, 4, 6, 12); g.arcTo(4, 6, 56, 6, 12);
+  g.closePath(); g.fill();
   g.beginPath(); g.moveTo(14, 42); g.lineTo(10, 58); g.lineTo(28, 44); g.fill();
   g.fillStyle = '#fff';
   for (const x of [18, 30, 42]) { g.beginPath(); g.arc(x, 26, 4, 0, 7); g.fill(); }
@@ -1051,7 +1135,8 @@ function renderHeader() {
   $('onlineDot').classList.toggle('off', peers.size === 0);
   $('onlineText').textContent = peers.size === 0 ? (netWarn || 'Chỉ có bạn • chờ bạn bè vào')
     : n + ' người đang online' + ([...peers.keys()].some(isRelayPid) ? ' • qua máy chủ' : '');
-  $('onlineText').title = 'Mã phòng: ' + current.r;
+  $('onlineText').title = 'Mã phòng: ' + current.r + ' • máy chủ relay đang nối: ' + (bus?.openCount() ?? 0)
+    + (typeof RTCPeerConnection === 'undefined' ? ' • trình duyệt không hỗ trợ kết nối trực tiếp' : '');
 }
 function renderPeople() {
   const ul = $('peopleList'); ul.replaceChildren();
@@ -1276,6 +1361,7 @@ setInterval(() => renderMessages(false, true), 10 * 60 * 1000);
 
 /* ---------- start ---------- */
 (async function start() {
+  window.__chatStarted = true;
   renderHeader();
   if (!myName) await changeName(true);
   const h = parseHash();
