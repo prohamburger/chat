@@ -519,6 +519,7 @@ let messages = [];       // current room
 const peers = new Map(); // peerId -> {uid, name}
 const typingPeers = new Map(); // peerId -> timeout
 let searchQ = '';
+let netWarn = '';        // shown instead of "Chỉ có bạn" when the network blocks peers
 
 function storeKey(r) { return 'cn_msgs_' + r; }
 function loadMsgs(r) { try { return JSON.parse(sessionStorage.getItem(storeKey(r))) || []; } catch { return []; } }
@@ -554,6 +555,7 @@ async function enterRoom(r, k, nameHint) {
   peers.clear();
   for (const t of typingPeers.values()) clearTimeout(t);
   typingPeers.clear();
+  netWarn = '';
 
   const existing = loadRooms().find((x) => x.r === r);
   const name = existing?.name || nameHint || defaultRoomName(r);
@@ -590,6 +592,19 @@ async function enterRoom(r, k, nameHint) {
   const [sendRName, getRName] = mk('rname');
   act = { sendHello, sendMsg, sendReact, sendTyping, sendHist, sendRName };
   const thisRoom = room;
+
+  // Surface network problems instead of silently showing "Chỉ có bạn".
+  room.onError?.((e) => {
+    if (room !== thisRoom || !e) return;
+    console.warn('[room error]', e.code, e.message);
+    if (e.code === 'peer-connect-failed') {
+      if (!netWarn) toast('Có người vào phòng nhưng mạng đang chặn kết nối trực tiếp');
+      netWarn = '⚠ Có người trong phòng nhưng mạng chặn kết nối';
+    } else if (e.code === 'relay-failed') {
+      netWarn = '⚠ Không kết nối được máy chủ tìm bạn – kiểm tra mạng';
+    } else return;
+    renderHeader();
+  });
 
   const hello = () => ({ uid: myUid, name: myName, room: current.name, roomRenamedAt: current.renamedAt || 0 });
 
@@ -745,7 +760,8 @@ function renderHeader() {
   updateTitle();
   const n = peers.size + 1;
   $('onlineDot').classList.toggle('off', peers.size === 0);
-  $('onlineText').textContent = peers.size === 0 ? 'Chỉ có bạn • chờ bạn bè vào' : n + ' người đang online';
+  $('onlineText').textContent = peers.size === 0 ? (netWarn || 'Chỉ có bạn • chờ bạn bè vào') : n + ' người đang online';
+  $('onlineText').title = 'Mã phòng: ' + current.r;
 }
 function renderPeople() {
   const ul = $('peopleList'); ul.replaceChildren();
