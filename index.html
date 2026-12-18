@@ -110,6 +110,7 @@
   .rooms li .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rooms li .rm { opacity: 0; width: 28px; height: 28px; }
   .rooms li:hover .rm { opacity: 1; }
+  @media (hover: none) { .rooms li .rm { opacity: .7; } .rooms li.unread .count { display: inline-grid !important; } }
   .rooms li .rm svg { width: 18px; height: 18px; }
   .rooms li.unread .name { font-weight: 700; color: var(--fg); }
   .rooms li .count {
@@ -514,12 +515,29 @@ function appendHighlighted(parent, s, q) {
 }
 
 /* ---------- identity ---------- */
-let myUid = localStorage.getItem('cn_uid');
-if (!myUid) { myUid = randId(12); localStorage.setItem('cn_uid', myUid); }
+// One identity per tab (sessionStorage survives reloads of the same tab), so
+// several tabs in one browser are separate members instead of one person.
+let myUid = sessionStorage.getItem('cn_uid');
+if (!myUid) { myUid = randId(12); sessionStorage.setItem('cn_uid', myUid); }
+// "Duplicate tab" copies sessionStorage: the newer tab takes a fresh id.
+const uidChan = 'BroadcastChannel' in window ? new BroadcastChannel('cn_uid') : null;
+const tabBorn = Date.now() + Math.random();
+if (uidChan) {
+  uidChan.onmessage = (e) => {
+    const d = e.data || {};
+    if (d.uid !== myUid) return;
+    if (d.q) uidChan.postMessage({ uid: myUid, born: tabBorn });
+    else if (d.born < tabBorn) {
+      myUid = randId(12); sessionStorage.setItem('cn_uid', myUid);
+      act.sendHello?.({ uid: myUid, name: myName, room: current?.name, roomRenamedAt: current?.renamedAt || 0 });
+    }
+  };
+  uidChan.postMessage({ uid: myUid, q: 1 });
+}
 let myName = localStorage.getItem('cn_name') || '';
 
 /* ---------- dialog ---------- */
-function ask({ title, text, value = '', placeholder = '', ok = 'Lưu', cancellable = true }) {
+function ask({ title, text, value = '', placeholder = '', ok = 'Lưu', cancellable = true, input = true }) {
   return new Promise((resolve) => {
     const d = $('dlg');
     $('dlgTitle').textContent = title;
@@ -527,10 +545,16 @@ function ask({ title, text, value = '', placeholder = '', ok = 'Lưu', cancellab
     $('dlgText').style.display = text ? '' : 'none';
     const inp = $('dlgInput');
     inp.value = value; inp.placeholder = placeholder;
+    inp.style.display = input ? '' : 'none';
+    inp.required = input; // a hidden required field would block the submit
     $('dlgOk').textContent = ok;
     $('dlgCancel').style.display = cancellable ? '' : 'none';
     const done = (v) => { cleanup(); d.close(); resolve(v); };
-    const onSubmit = (e) => { e.preventDefault(); const v = clean(inp.value, 40).trim(); if (v) done(v); else inp.focus(); };
+    const onSubmit = (e) => {
+      e.preventDefault();
+      if (!input) return done(true);
+      const v = clean(inp.value, 40).trim(); if (v) done(v); else inp.focus();
+    };
     const onCancel = (e) => { e.preventDefault(); if (cancellable) done(null); };
     const onCancelBtn = () => done(null);
     function cleanup() {
@@ -542,7 +566,7 @@ function ask({ title, text, value = '', placeholder = '', ok = 'Lưu', cancellab
     d.addEventListener('cancel', onCancel);
     $('dlgCancel').addEventListener('click', onCancelBtn);
     d.showModal();
-    setTimeout(() => { inp.focus(); inp.select(); }, 30);
+    setTimeout(() => { if (input) { inp.focus(); inp.select(); } else $('dlgOk').focus(); }, 30);
   });
 }
 
@@ -935,6 +959,26 @@ function toggleReact(m, e) {
 }
 
 /* ---------- rendering ---------- */
+async function deleteRoom(r) {
+  const label = r.name || defaultRoomName(r.r);
+  const ok = await ask({
+    title: 'Xoá phòng "' + label + '"?',
+    text: 'Phòng sẽ biến mất khỏi danh sách của bạn và bạn rời phòng. Người khác vẫn ở lại; muốn vào lại thì cần link mời.',
+    ok: 'Xoá', input: false,
+  });
+  if (!ok) return;
+  saveRooms(loadRooms().filter((x) => x.r !== r.r));
+  sessionStorage.removeItem(storeKey(r.r));
+  setRoomUnread(r.r, 0);
+  if (current && r.r === current.r) {
+    // Move to another saved room; only make a new one when none is left.
+    const next = loadRooms()[0];
+    if (next) enterRoom(next.r, next.k, next.name); else newRoom(false);
+  } else {
+    syncBackgroundRooms(); renderRooms(); updateTitle();
+  }
+  toast('Đã xoá phòng "' + label + '"');
+}
 function renderRooms() {
   const ul = $('rooms');
   ul.replaceChildren();
@@ -954,13 +998,7 @@ function renderRooms() {
     }
     const rm = el('button', 'icon-btn rm'); rm.title = 'Xoá khỏi danh sách';
     rm.appendChild(svgIcon('M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z'));
-    rm.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      saveRooms(loadRooms().filter((x) => x.r !== r.r));
-      sessionStorage.removeItem(storeKey(r.r));
-      setRoomUnread(r.r, 0); syncBackgroundRooms(); updateTitle();
-      if (current && r.r === current.r) newRoom(false); else renderRooms();
-    });
+    rm.addEventListener('click', (ev) => { ev.stopPropagation(); deleteRoom(r); });
     li.appendChild(rm);
     li.addEventListener('click', () => { if (!current || r.r !== current.r) enterRoom(r.r, r.k, r.name); else closeSideMobile(); });
     ul.appendChild(li);
