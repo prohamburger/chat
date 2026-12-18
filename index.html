@@ -24,6 +24,9 @@
     --hover: rgba(68,71,70,.08);
     --chip: #f0f4f9;
     --danger: #b3261e;
+    --mine-bg: #0b57d0;
+    --mine-fg: #ffffff;
+    --badge: #d93025;
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
@@ -42,6 +45,9 @@
       --hover: rgba(227,227,227,.08);
       --chip: #2d2f31;
       --danger: #f2b8b5;
+      --mine-bg: #0842a0;
+      --mine-fg: #e8f0fe;
+      --badge: #f28b82;
       color-scheme: dark;
     }
   }
@@ -105,6 +111,18 @@
   .rooms li .rm { opacity: 0; width: 28px; height: 28px; }
   .rooms li:hover .rm { opacity: 1; }
   .rooms li .rm svg { width: 18px; height: 18px; }
+  .rooms li.unread .name { font-weight: 700; color: var(--fg); }
+  .rooms li .count {
+    min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--badge); color: #fff;
+    font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; flex: none;
+  }
+  @media (prefers-color-scheme: dark) { .rooms li .count { color: #1f1f1f; } }
+  .rooms li.unread:hover .count { display: none; }
+  #menuBtn { position: relative; }
+  #menuBtn.has-unread::after {
+    content: ""; position: absolute; top: 8px; right: 8px; width: 10px; height: 10px; border-radius: 50%;
+    background: var(--badge); box-shadow: 0 0 0 2px var(--bg2);
+  }
 
   .avatar {
     border-radius: 50%; display: inline-grid; place-items: center; color: #fff; font-weight: 500;
@@ -161,7 +179,23 @@
   .msg .meta .when { font-size: 12px; color: var(--muted); }
   .msg .text { white-space: pre-wrap; word-wrap: break-word; overflow-wrap: anywhere; line-height: 20px; }
   .msg .text a { color: var(--accent); }
-  .msg.mine .meta .who::after { content: " (Bạn)"; font-weight: 400; color: var(--muted); font-size: 12px; }
+  /* Bubbles: others on the left, mine on the right. */
+  .msg:hover { background: none; }
+  .msg .content { display: flex; flex-direction: column; align-items: flex-start; }
+  .msg .text {
+    background: var(--bg3); color: var(--fg); padding: 8px 12px; border-radius: 18px;
+    max-width: min(75%, 640px); width: fit-content;
+  }
+  .msg.first .text { border-top-left-radius: 6px; }
+  .msg.mine { flex-direction: row-reverse; }
+  .msg.mine .gutter { display: none; }
+  .msg.mine .content { align-items: flex-end; }
+  .msg.mine .meta .who { display: none; }
+  .msg.mine .text { background: var(--mine-bg); color: var(--mine-fg); border-top-left-radius: 18px; }
+  .msg.mine.first .text { border-top-right-radius: 6px; }
+  .msg.mine .text a { color: inherit; text-decoration: underline; }
+  .msg.mine .reacts { justify-content: flex-end; }
+  .msg.mine .tools { right: auto; left: 20px; }
   .msg mark { background: #fde293; color: #1f1f1f; border-radius: 2px; }
 
   .reacts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
@@ -183,6 +217,25 @@
 
   .typing { height: 20px; padding: 0 24px; font-size: 12px; color: var(--muted); flex: none; }
   .composer-wrap { padding: 0 16px 16px; flex: none; }
+  .reply-bar {
+    display: flex; align-items: center; gap: 8px; margin: 0 8px 6px; padding: 6px 4px 6px 12px;
+    border-left: 3px solid var(--accent); background: var(--bg2); border-radius: 8px;
+  }
+  .reply-bar[hidden] { display: none; }
+  .reply-bar .rb-body { flex: 1; min-width: 0; }
+  .reply-bar .rb-who { font-size: 12px; font-weight: 500; color: var(--accent); }
+  .reply-bar .rb-text, .quote .q-text { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .reply-bar .icon-btn { width: 32px; height: 32px; }
+  .reply-bar svg { width: 18px; height: 18px; fill: currentColor; }
+  .quote {
+    max-width: min(75%, 640px); margin-bottom: 2px; padding: 4px 10px; border-left: 3px solid var(--line);
+    background: var(--bg2); border-radius: 8px; cursor: pointer; text-align: left; display: block;
+  }
+  .quote:hover { border-left-color: var(--accent); }
+  .quote .q-who { font-size: 12px; font-weight: 500; color: var(--fg2); }
+  .quote .q-text { max-width: 100%; }
+  .msg.flash .text { animation: flash 1.2s ease; }
+  @keyframes flash { 0%, 40% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 0 transparent; } }
   .composer {
     display: flex; align-items: flex-end; gap: 4px; background: var(--bg3); border-radius: 24px;
     padding: 4px 4px 4px 20px; min-height: 48px;
@@ -311,6 +364,12 @@
         <div class="messages" id="messages"></div>
         <div class="typing" id="typing"></div>
         <div class="composer-wrap">
+          <div class="reply-bar" id="replyBar" hidden>
+            <div class="rb-body"><div class="rb-who" id="replyWho"></div><div class="rb-text" id="replyText"></div></div>
+            <button class="icon-btn" id="replyCancel" title="Huỷ trả lời (Esc)" aria-label="Huỷ trả lời">
+              <svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+            </button>
+          </div>
           <div class="composer">
             <textarea id="input" rows="1" placeholder="Nhắn tin" aria-label="Nhắn tin"></textarea>
             <button class="icon-btn send" id="sendBtn" title="Gửi" disabled>
@@ -547,7 +606,11 @@ function sanitizeMsg(m) {
       }
     }
   }
-  return { id, uid: clean(m.uid, 40), name: clean(m.name, 40) || 'Ẩn danh', text, ts, reactions };
+  const out = { id, uid: clean(m.uid, 40), name: clean(m.name, 40) || 'Ẩn danh', text, ts, reactions };
+  if (m.re && typeof m.re === 'object' && clean(m.re.id, 40)) {
+    out.re = { id: clean(m.re.id, 40), name: clean(m.re.name, 40) || 'Ẩn danh', text: clean(m.re.text, 200) };
+  }
+  return out;
 }
 
 /* ---------- WebSocket relay fallback ----------
@@ -564,7 +627,7 @@ const sha256 = async (s) => new Uint8Array(await crypto.subtle.digest('SHA-256',
 const toB64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
 const fromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
-function createRelayBus(r, k, onData) {
+function createRelayBus(r, k, onData, relayLimit = RELAYS_PER_ROOM) {
   let closed = false;
   const socks = new Map(); // url -> WebSocket
   const seen = new Set();
@@ -579,7 +642,7 @@ function createRelayBus(r, k, onData) {
     // Same room => same relay subset for everyone.
     const urls = [...defaultRelayUrls];
     const start = parseInt(topic.slice(8, 16), 16) % urls.length;
-    return { topic, key, kind, urls: Array.from({ length: Math.min(RELAYS_PER_ROOM, urls.length) }, (_, i) => urls[(start + i) % urls.length]) };
+    return { topic, key, kind, urls: Array.from({ length: Math.min(relayLimit, urls.length) }, (_, i) => urls[(start + i) % urls.length]) };
   })();
 
   const connect = (url, ctx, delay = 3000) => {
@@ -633,6 +696,37 @@ function createRelayBus(r, k, onData) {
 }
 let bus = null;
 let busTimer = null;
+
+/* ---------- unread badges for the other saved rooms ----------
+ * Only the open room has a full connection. Other saved rooms keep a
+ * listen-only relay subscription (first 4 of the room's relays; senders
+ * publish to all 8) so new messages there can raise a badge. */
+const BG_ROOMS_MAX = 10, BG_RELAYS = 4;
+const bgBuses = new Map(); // r -> listen-only bus
+function loadUnread() { try { return JSON.parse(localStorage.getItem('cn_unread')) || {}; } catch { return {}; } }
+function setRoomUnread(r, n) {
+  const u = loadUnread();
+  if (n > 0) u[r] = n; else delete u[r];
+  localStorage.setItem('cn_unread', JSON.stringify(u));
+}
+const otherUnread = () => Object.entries(loadUnread()).filter(([r]) => r !== current?.r).reduce((s, [, n]) => s + n, 0);
+function syncBackgroundRooms() {
+  const want = new Map(loadRooms().filter((x) => x.k && x.r !== current?.r).slice(0, BG_ROOMS_MAX).map((x) => [x.r, x]));
+  for (const [r, b] of bgBuses) if (!want.has(r)) { b.close(); bgBuses.delete(r); }
+  for (const [r, x] of want) if (!bgBuses.has(r)) bgBuses.set(r, createRelayBus(r, x.k, (t, d) => onBackground(r, t, d), BG_RELAYS));
+}
+function onBackground(r, t, d) {
+  if (t !== 'msg' || current?.r === r) return;
+  const m = sanitizeMsg(d);
+  if (!m) return;
+  const list = loadMsgs(r);
+  if (list.some((x) => x.id === m.id)) return;
+  list.push(m); list.sort((a, b) => a.ts - b.ts);
+  try { sessionStorage.setItem(storeKey(r), JSON.stringify(list.slice(-MAX_MSGS))); } catch {}
+  if (m.uid === myUid) return;
+  setRoomUnread(r, (loadUnread()[r] || 0) + 1);
+  renderRooms(); updateTitle();
+}
 const relaySeen = new Map(); // uid -> last heartbeat (ms)
 const isRelayPid = (pid) => typeof pid === 'string' && pid.startsWith('relay:');
 
@@ -649,6 +743,9 @@ async function enterRoom(r, k, nameHint) {
   const existing = loadRooms().find((x) => x.r === r);
   const name = existing?.name || nameHint || defaultRoomName(r);
   current = upsertRoom({ r, k, name, t: Date.now() });
+  setRoomUnread(r, 0);
+  setReply(null);
+  syncBackgroundRooms();
   messages = loadMsgs(r);
   const wantHash = '#' + new URLSearchParams({ r, k }).toString();
   if (location.hash !== wantHash) history.replaceState(null, '', wantHash);
@@ -841,17 +938,27 @@ function toggleReact(m, e) {
 function renderRooms() {
   const ul = $('rooms');
   ul.replaceChildren();
+  const unreadMap = loadUnread();
   for (const r of loadRooms()) {
     const li = el('li');
-    if (current && r.r === current.r) li.classList.add('active');
+    const isCur = current && r.r === current.r;
+    if (isCur) li.classList.add('active');
     li.appendChild(avatar(r.name || r.r, 24));
     li.appendChild(el('span', 'name', r.name || defaultRoomName(r.r)));
+    const cnt = isCur ? 0 : unreadMap[r.r] || 0;
+    if (cnt) {
+      li.classList.add('unread');
+      const b = el('span', 'count', cnt > 99 ? '99+' : String(cnt));
+      b.title = cnt + ' tin nhắn mới';
+      li.appendChild(b);
+    }
     const rm = el('button', 'icon-btn rm'); rm.title = 'Xoá khỏi danh sách';
     rm.appendChild(svgIcon('M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z'));
     rm.addEventListener('click', (ev) => {
       ev.stopPropagation();
       saveRooms(loadRooms().filter((x) => x.r !== r.r));
       sessionStorage.removeItem(storeKey(r.r));
+      setRoomUnread(r.r, 0); syncBackgroundRooms(); updateTitle();
       if (current && r.r === current.r) newRoom(false); else renderRooms();
     });
     li.appendChild(rm);
@@ -864,8 +971,11 @@ let unread = 0, lastBadge = null;
 const isViewing = () => !document.hidden && document.hasFocus();
 function updateTitle() {
   const base = (current ? current.name + ' – ' : '') + 'Chat nhanh';
-  document.title = unread ? '(' + (unread > 99 ? '99+' : unread) + ') ' + base : base;
-  drawFavicon(unread);
+  const others = otherUnread(), total = unread + others;
+  document.title = total ? '(' + (total > 99 ? '99+' : total) + ') ' + base : base;
+  drawFavicon(total);
+  $('menuBtn').classList.toggle('has-unread', others > 0);
+  $('menuBtn').title = others ? 'Menu • ' + others + ' tin mới ở phòng khác' : 'Menu';
 }
 function drawFavicon(n) {
   if (n === lastBadge) return;
@@ -929,6 +1039,24 @@ function renderTyping() {
 }
 function nearBottom() { const b = $('messages'); return b.scrollHeight - b.scrollTop - b.clientHeight < 120; }
 
+/* ---------- reply ---------- */
+let replyTo = null; // {id, name, text}
+function setReply(m) {
+  replyTo = m ? { id: m.id, name: m.name, text: m.text.slice(0, 200) } : null;
+  $('replyBar').hidden = !replyTo;
+  if (replyTo) {
+    $('replyWho').textContent = 'Trả lời ' + (m.uid === myUid ? 'chính bạn' : m.name);
+    $('replyText').textContent = m.text.replace(/\s+/g, ' ');
+    $('input').focus();
+  }
+}
+function jumpTo(id) {
+  const row = [...$('messages').querySelectorAll('.msg')].find((x) => x.dataset.id === id);
+  if (!row) { toast('Tin nhắn gốc không còn trong lịch sử'); return; }
+  row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash');
+}
+
 function renderMessages(scrollToBottom, keepScroll) {
   const box = $('messages');
   const prevTop = box.scrollTop;
@@ -955,7 +1083,8 @@ function renderMessages(scrollToBottom, keepScroll) {
   for (const m of list) {
     if (!prev || dayKey(prev.ts) !== dayKey(m.ts)) { box.appendChild(el('div', 'divider', dayLabel(m.ts))); prev = null; }
     const grouped = !q && prev && prev.uid === m.uid && prev.name === m.name && m.ts - prev.ts < GROUP_MS;
-    const row = el('div', 'msg' + (grouped ? '' : ' first') + (m.uid === myUid ? ' mine' : ''));
+    const row = el('div', 'msg' + (grouped && !m.re ? '' : ' first') + (m.uid === myUid ? ' mine' : ''));
+    row.dataset.id = m.id;
     const g = el('div', 'gutter');
     if (grouped) g.appendChild(el('div', 'time-mini', fmtTime(m.ts)));
     else g.appendChild(avatar(m.name, 32));
@@ -967,6 +1096,13 @@ function renderMessages(scrollToBottom, keepScroll) {
       const w = el('span', 'when', fmtTime(m.ts)); w.title = new Date(m.ts).toLocaleString('vi-VN');
       meta.appendChild(w);
       c.appendChild(meta);
+    }
+    if (m.re) {
+      const qb = el('button', 'quote'); qb.title = 'Xem tin nhắn gốc';
+      qb.appendChild(el('div', 'q-who', '↩ ' + (m.re.name || 'Ẩn danh')));
+      qb.appendChild(el('div', 'q-text', m.re.text.replace(/\s+/g, ' ')));
+      qb.addEventListener('click', () => jumpTo(m.re.id));
+      c.appendChild(qb);
     }
     const tx = el('div', 'text'); renderText(tx, m.text, q); c.appendChild(tx);
 
@@ -990,6 +1126,10 @@ function renderMessages(scrollToBottom, keepScroll) {
       b.addEventListener('click', () => toggleReact(m, e));
       tools.appendChild(b);
     }
+    const rp = el('button'); rp.title = 'Trả lời';
+    rp.appendChild(svgIcon('M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z'));
+    rp.addEventListener('click', () => setReply(m));
+    tools.appendChild(rp);
     const cp = el('button'); cp.title = 'Copy';
     cp.appendChild(svgIcon('M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z'));
     cp.addEventListener('click', async () => toast((await copyText(m.text)) ? 'Đã copy tin nhắn' : 'Không copy được'));
@@ -1009,6 +1149,8 @@ function send() {
   const text = clean(inp.value, 4000);
   if (!text.trim() || !current) return;
   const m = { id: randId(14), uid: myUid, name: myName, text: text.replace(/^\n+|\s+$/g, ''), ts: Date.now(), reactions: {} };
+  if (replyTo) m.re = replyTo;
+  setReply(null);
   messages.push(m); saveMsgs();
   act.sendMsg?.(m);
   act.sendTyping?.(false); lastTypingSent = 0;
@@ -1059,7 +1201,9 @@ function closeSideMobile() { document.body.classList.remove('side-open'); }
 /* ---------- events ---------- */
 $('input').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
+  else if (e.key === 'Escape' && replyTo) { e.preventDefault(); setReply(null); }
 });
+$('replyCancel').addEventListener('click', () => { setReply(null); $('input').focus(); });
 $('input').addEventListener('input', () => { autosize(); updateSendBtn(); onTypingInput(); });
 $('input').addEventListener('blur', () => { if (lastTypingSent) { lastTypingSent = 0; act.sendTyping?.(false); } });
 $('sendBtn').addEventListener('click', send);
@@ -1084,6 +1228,7 @@ $('clearSearch').addEventListener('click', () => {
   searchQ = ''; $('search').value = ''; $('clearSearch').style.display = 'none'; renderMessages(true);
 });
 window.addEventListener('pagehide', () => { bus?.send('bye', {}); });
+window.addEventListener('storage', (e) => { if (e.key === 'cn_unread' || e.key === 'cn_rooms') { renderRooms(); updateTitle(); } });
 window.addEventListener('hashchange', () => {
   const h = parseHash();
   if (h && (!current || h.r !== current.r)) enterRoom(h.r, h.k, h.n);
