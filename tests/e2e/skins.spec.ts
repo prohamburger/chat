@@ -45,6 +45,12 @@ test('choosing a skin; special skins put every message on the left', async ({ br
   const row = an.locator('.xl-msg', { hasText: 'gửi từ thanh công thức' });
   await expect(row).toBeVisible();
   await expect(binh.locator('.msg', { hasText: 'gửi từ thanh công thức' })).toBeVisible();
+  // Many rows: the newest message stays in view (the empty rows below it do not push it out).
+  for (let i = 1; i <= 25; i++) {
+    await an.fill('.xl [data-test=input]', 'dòng ' + i);
+    await an.press('.xl [data-test=input]', 'Enter');
+  }
+  await expect(an.locator('.xl-msg', { hasText: 'dòng 25' })).toBeInViewport();
   const binhRow = an.locator('.xl-msg', { hasText: 'em chuẩn bị slide' });
   await binhRow.locator('td.content').click();
   await expect(an.locator('[data-test=namebox]')).toHaveText(/^D\d+$/);

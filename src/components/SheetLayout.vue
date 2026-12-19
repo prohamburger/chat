@@ -69,8 +69,20 @@ const newDay = (i: number) => i === 0 || dayKey(msgs.value[i - 1].ts) !== dayKey
 watch(() => msgs.value.map((m) => m.img?.i).filter(Boolean).join(), () => { for (const m of msgs.value) if (m.img && !imgGet(m.img.i)) chat.ensureImage(m.img.i); }, { immediate: true });
 
 // Keep the newest row in view when a message arrives (unless reading older ones).
-function nearBottom() { const g = grid.value; return !g || g.scrollHeight - g.scrollTop - g.clientHeight < 200; }
-async function toBottom() { await nextTick(); const g = grid.value; if (g) g.scrollTop = g.scrollHeight; }
+// "Bottom" is the last message row, not the end of the table (empty rows follow it).
+const SPARE = 3; // empty rows left visible under the newest message
+function lastRow() { const rows = grid.value?.querySelectorAll<HTMLElement>('tr.xl-msg'); return rows?.length ? rows[rows.length - 1] : null; }
+function nearBottom() {
+  const g = grid.value, row = lastRow();
+  return !g || !row || row.offsetTop + row.offsetHeight - (g.scrollTop + g.clientHeight) < 200;
+}
+async function toBottom() {
+  await nextTick();
+  const g = grid.value, row = lastRow();
+  if (!g || !row) return;
+  const rowH = row.offsetHeight || 22;
+  g.scrollTop = Math.max(0, row.offsetTop + rowH + SPARE * 23 - g.clientHeight);
+}
 watch(() => msgs.value.length, (n, o) => { if (!o || nearBottom()) toBottom(); });
 watch(() => chat.current?.r, () => { sel.value = { r: 1, c: 0 }; toBottom(); });
 onMounted(toBottom);
