@@ -36,14 +36,25 @@ watch(() => chat.editing, async (m) => {
   if (m) { text.value = m.text; await nextTick(); box.value?.focus(); }
 });
 watch(() => chat.replyTo, async (r) => { if (r) { await nextTick(); box.value?.focus(); } });
-watch(() => chat.current?.r, () => { text.value = ''; stopRec(false); });
+watch(() => chat.current?.r, () => { text.value = ''; clearPending(); stopRec(false); });
+
+/* Pasted files wait above the input until the message is sent. */
+const pending = ref<{ file: File; url: string }[]>([]);
+function unpend(i: number) { URL.revokeObjectURL(pending.value[i].url); pending.value.splice(i, 1); }
+function clearPending() { pending.value.forEach((p) => URL.revokeObjectURL(p.url)); pending.value = []; }
+const canSend = computed(() => !!text.value.trim() || (!chat.editing && pending.value.length > 0));
 
 async function send() {
   const t = text.value;
-  if (!t.trim()) return;
+  if (!canSend.value) return;
   text.value = '';
   pickerOpen.value = false;
-  await chat.sendText(t);
+  if (pending.value.length && !chat.editing) {
+    const files = pending.value.map((p) => p.file);
+    clearPending();
+    chat.sendAttachments(files);
+  }
+  if (t.trim()) await chat.sendText(t);
   box.value?.focus();
 }
 
@@ -74,7 +85,9 @@ function sendSticker(id: string) { pickerOpen.value = false; chat.sendSticker(id
 
 function onPaste(e: ClipboardEvent) {
   const files = [...(e.clipboardData?.files || [])];
-  if (files.length) { e.preventDefault(); chat.sendAttachments(files); }
+  if (!files.length) return;
+  e.preventDefault();
+  for (const file of files.slice(0, 10 - pending.value.length)) pending.value.push({ file, url: file.type.startsWith('image/') ? URL.createObjectURL(file) : '' });
 }
 function pick() { fileInput.value?.click(); }
 function onFiles() {
@@ -106,7 +119,7 @@ async function stopRec(send: boolean) {
   const out = await r.stop();
   if (out) chat.sendVoice(out);
 }
-onBeforeUnmount(() => stopRec(false));
+onBeforeUnmount(() => { stopRec(false); clearPending(); });
 
 function onBlur() { setTimeout(() => chat.sendTyping(false), 0); }
 defineExpose({ focus: () => box.value?.focus() });
@@ -122,6 +135,13 @@ defineExpose({ focus: () => box.value?.focus() });
       <div><b>{{ bar.title }}</b><span>{{ bar.text }}</span></div>
       <button class="icon-btn sm" title="Huỷ" aria-label="Huỷ" @click="cancelBar"><Icon name="close" :size="18" /></button>
     </div>
+    <div v-if="pending.length" class="pending" data-test="pending">
+      <div v-for="(p, i) in pending" :key="p.url + i" class="pending-item">
+        <img v-if="p.url" :src="p.url" alt="" />
+        <span v-else class="pending-file">{{ p.file.name || 'tệp' }}</span>
+        <button type="button" title="Bỏ" aria-label="Bỏ" @click="unpend(i)"><Icon name="close" :size="14" /></button>
+      </div>
+    </div>
     <EmojiPicker v-if="pickerOpen" @emoji="insertEmoji" @sticker="sendSticker" />
     <div v-if="rec" class="composer recording">
       <button class="icon-btn" title="Huỷ ghi âm" aria-label="Huỷ ghi âm" @click="stopRec(false)"><Icon name="trash" /></button>
@@ -134,9 +154,9 @@ defineExpose({ focus: () => box.value?.focus() });
       <textarea ref="box" v-model="text" rows="1" maxlength="4000" placeholder="Nhập tin nhắn…" aria-label="Nhập tin nhắn" data-test="input"
         @keydown="onKey" @input="onInput" @paste="onPaste" @blur="onBlur" @focus="pickerOpen = false" />
       <button type="button" class="icon-btn" title="Gửi tệp hoặc ảnh" aria-label="Gửi tệp hoặc ảnh" data-test="attach" @click="pick"><Icon name="attach" /></button>
-      <button v-if="!text.trim()" type="button" class="icon-btn" title="Ghi âm tin nhắn thoại" aria-label="Ghi âm" data-test="mic" @click="startRec"><Icon name="mic" /></button>
+      <button v-if="!canSend" type="button" class="icon-btn" title="Ghi âm tin nhắn thoại" aria-label="Ghi âm" data-test="mic" @click="startRec"><Icon name="mic" /></button>
       <span class="divider" />
-      <button type="submit" class="send" :disabled="!text.trim()" :title="chat.editing ? 'Lưu' : 'Gửi'" :aria-label="chat.editing ? 'Lưu' : 'Gửi'" data-test="send">
+      <button type="submit" class="send" :disabled="!canSend" :title="chat.editing ? 'Lưu' : 'Gửi'" :aria-label="chat.editing ? 'Lưu' : 'Gửi'" data-test="send">
         <Icon :name="chat.editing ? 'check' : 'send'" :size="20" />
       </button>
       <input ref="fileInput" type="file" multiple hidden data-test="file" @change="onFiles" />

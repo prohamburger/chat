@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch, watchEffect } from 'vue';
-import { inviteLink, parseHash } from '@/lib/rooms';
+import { inviteLink, joinLink, parseHash, parseJoin } from '@/lib/rooms';
+import { deriveRoom } from '@/lib/room-crypto';
+import { api, ApiError } from '@/services/api';
+import { useJoinStore } from '@/stores/join';
 import { randId } from '@/lib/text';
 import { setFaviconBadge } from '@/services/favicon';
 import { identity, initIdentity } from '@/services/identity';
@@ -27,6 +30,7 @@ import TopBar from './components/TopBar.vue';
 const app = useAppStore();
 const chat = useChatStore();
 const account = useAccountStore();
+const join = useJoinStore();
 const dragging = ref(false);
 
 /* ---- rooms ---- */
@@ -69,17 +73,44 @@ async function renameMe() {
   app.setMyName(name);
   chat.announceName();
 }
-function copyInvite(quiet = false) {
-  if (!chat.current) return;
-  const link = inviteLink(chat.current, location.origin + location.pathname);
-  const done = () => app.toast(quiet ? 'Đã tạo phòng – link mời đã được chép' : 'Đã chép link mời');
-  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(link).then(done, () => app.ask({ title: 'Link mời', value: link, ok: 'Đóng' }));
-  else app.ask({ title: 'Link mời', value: link, ok: 'Đóng' });
+async function copyInvite(quiet = false) {
+  const room = chat.current;
+  if (!room) return;
+  if (room.dm) return app.toast('Chat riêng chỉ có hai người, không có link mời');
+  const linkP = makeInviteLink(room);
+  linkP.catch(() => {});
+  try {
+    // Start the copy inside the click (browsers allow the clipboard only then); the link arrives a moment later.
+    if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': linkP.then((l) => new Blob([l], { type: 'text/plain' })) })]);
+    } else await navigator.clipboard.writeText(await linkP);
+    app.toast(quiet ? 'Đã tạo phòng – link mời đã được chép' : 'Đã chép link mời');
+  } catch {
+    let link: string;
+    try { link = await linkP; } catch (e) { return app.toast((e as Error).message); }
+    if (quiet) app.toast('Đã tạo phòng – bấm "Copy link mời" để mời bạn bè');
+    else app.ask({ title: 'Link mời', value: link, ok: 'Đóng' });
+  }
+}
+async function makeInviteLink(room: Room): Promise<string> {
+  const base = location.origin + location.pathname;
+  try {
+    if (account.stage === 'ready') await account.roomMembers(room); // the server must know the room (and its owner) first
+    const { id } = await api<{ id: string | null }>('/joinlink', 'POST', { topic: (await deriveRoom(room.r, room.k)).topic });
+    if (id) return joinLink(id, room.name, base);
+  } catch (e) { if (e instanceof ApiError && e.status === 403) throw e; }
+  // A room without an owner (made without an account) has nobody to approve: the link carries the key.
+  return inviteLink(room, base);
 }
 
 function fromHash() {
   const h = parseHash(location.hash);
   if (h) { openRoom({ r: h.r, k: h.k, name: h.n || undefined }); return true; }
+  const j = parseJoin(location.hash);
+  if (j) { history.replaceState(null, '', location.pathname); join.request(j.j, j.n); return false; }
+  // The address bar shows only the room id (no key): a copied address is not an invite.
+  const known = app.rooms.find((x) => x.r === new URLSearchParams(location.hash.slice(1)).get('r'));
+  if (known) { openRoom(known); return true; }
   return false;
 }
 
@@ -125,6 +156,8 @@ onMounted(async () => {
     else { const r = randId(10); account.markCreated(r); openRoom({ r, k: randId(16), name: undefined }); }
   }
   addEventListener('hashchange', fromHash);
+  // Approved (or moved to a new key): open the room, unless I am busy in another one.
+  join.start((from, to) => { if (!chat.current || chat.current.r === from || !from) openRoom(to); });
   addEventListener('storage', (e) => {
     if (e.key === 'cn_rooms' || e.key === 'cn_unread') app.reloadFromStorage();
     // Same person in another tab changed their name.

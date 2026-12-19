@@ -127,6 +127,41 @@ async function route(req: Request, url: URL, env: ApiEnv): Promise<Response> {
     });
   }
 
+  /* ---------------- joining with the owner's approval (guests too) ---------------- */
+  if (p === '/joinlink' && m === 'POST') {
+    // Knowing the topic means holding the room key, so any member may get the link.
+    const b = await body<{ topic?: string }>(req);
+    const topic = String(b.topic || '');
+    if (!TOPIC.test(topic)) fail(400, 'topic');
+    const room = await db.prepare('SELECT owner_id, kind FROM rooms WHERE topic = ?').bind(topic).first<{ owner_id: string | null; kind: string }>();
+    if (room?.kind === 'dm') fail(403, 'Chat riêng không có link mời');
+    if (!room?.owner_id) return Response.json({ id: null });
+    await db.prepare('INSERT OR IGNORE INTO join_links (id, topic, created_at) VALUES (?, ?, ?)').bind(randomId(), topic, now()).run();
+    const link = await db.prepare('SELECT id FROM join_links WHERE topic = ?').bind(topic).first<{ id: string }>();
+    return Response.json({ id: link!.id });
+  }
+  const jm = p.match(/^\/join\/([a-z0-9]{16})$/);
+  if (jm && m === 'POST') {
+    const b = await body<{ name?: string; uid?: string; pub?: string }>(req);
+    const link = await db.prepare('SELECT topic FROM join_links WHERE id = ?').bind(jm[1]).first<{ topic: string }>();
+    if (!link) fail(404, 'Link mời không còn dùng được');
+    const name = text(b.name, 40), uid = text(b.uid, 40), pub = sealedValue(b.pub, 200);
+    if (!name || !/^[\w-]{4,40}$/.test(uid)) fail(400, 'Thiếu tên');
+    const pending = await db.prepare("SELECT COUNT(*) AS c FROM join_reqs WHERE topic = ? AND status = 'pending'").bind(link!.topic).first<{ c: number }>();
+    if ((pending?.c || 0) >= 50) fail(429, 'Phòng đang có quá nhiều yêu cầu chờ duyệt');
+    const userId = req.headers.get('Authorization') ? (await session(req, db).catch(() => null))?.user.id || null : null;
+    const id = randomId(), secret = randomToken();
+    await db.prepare("INSERT INTO join_reqs (id, topic, name, uid, user_id, pub, secret, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)")
+      .bind(id, link!.topic, name, uid, userId, pub, await sha256hex(secret), now(), now()).run();
+    return Response.json({ req: id, secret });
+  }
+  const js = p.match(/^\/join-status\/([a-z0-9]{16})$/);
+  if (js && m === 'GET') {
+    const r = await db.prepare('SELECT status, reply FROM join_reqs WHERE id = ? AND secret = ?').bind(js[1], await sha256hex(url.searchParams.get('s') || '')).first<{ status: string; reply: string | null }>();
+    if (!r) fail(404, 'Không có yêu cầu này');
+    return Response.json({ status: r!.status, reply: r!.status === 'approved' ? r!.reply : null });
+  }
+
   /* ---------------- everything else needs a session ---------------- */
   const auth = await session(req, db);
   const me = auth.user;
@@ -194,7 +229,25 @@ async function route(req: Request, url: URL, env: ApiEnv): Promise<Response> {
       })),
     });
   }
-  const rm = p.match(/^\/rooms\/([0-9a-f]{64})(\/members|\/claim|\/move)?$/);
+  if (p === '/join-requests' && m === 'GET') {
+    const { results } = await db.prepare(
+      `SELECT j.id, j.topic, j.name, j.uid, j.pub, j.created_at, u.email FROM join_reqs j
+         JOIN rooms r ON r.topic = j.topic LEFT JOIN users u ON u.id = j.user_id
+        WHERE r.owner_id = ? AND j.status = 'pending' ORDER BY j.created_at`,
+    ).bind(me.id).all<{ id: string; topic: string; name: string; uid: string; pub: string; created_at: number; email: string | null }>();
+    return Response.json({ requests: results.map((r) => ({ id: r.id, topic: r.topic, name: r.name, uid: r.uid, pub: r.pub, email: r.email, createdAt: r.created_at })) });
+  }
+  const jr = p.match(/^\/join-requests\/([a-z0-9]{16})$/);
+  if (jr && m === 'POST') {
+    const b = await body<{ approve?: boolean; reply?: string }>(req);
+    const r = await db.prepare("SELECT j.id FROM join_reqs j JOIN rooms r ON r.topic = j.topic WHERE j.id = ? AND r.owner_id = ? AND j.status = 'pending'").bind(jr[1], me.id).first();
+    if (!r) fail(404, 'Yêu cầu không còn');
+    if (b.approve) await db.prepare("UPDATE join_reqs SET status = 'approved', reply = ?, updated_at = ? WHERE id = ?").bind(sealedValue(b.reply), now(), jr[1]).run();
+    else await db.prepare("UPDATE join_reqs SET status = 'rejected', updated_at = ? WHERE id = ?").bind(now(), jr[1]).run();
+    return Response.json({ ok: true });
+  }
+
+  const rm = p.match(/^\/rooms\/([0-9a-f]{64})(\/members|\/claim|\/move|\/guests)?$/);
   if (rm) {
     const topic = rm[1];
     const sub = rm[2] || '';
@@ -205,6 +258,7 @@ async function route(req: Request, url: URL, env: ApiEnv): Promise<Response> {
       const b = await body<{ sealed?: string; create?: boolean; kind?: string; dmWith?: string }>(req);
       const sealed = sealedValue(b.sealed);
       if (mine?.state === 'removed') fail(403, 'Bạn đã bị mời ra khỏi phòng này');
+      if (room?.kind === 'dm' && !room.dm_key?.split(':').includes(me.id)) fail(403, 'Đây là cuộc trò chuyện riêng của hai người khác');
       const stmts: D1PreparedStatement[] = [];
       if (!room) {
         const dm = b.kind === 'dm' && typeof b.dmWith === 'string' && ID.test(b.dmWith);
@@ -241,6 +295,11 @@ async function route(req: Request, url: URL, env: ApiEnv): Promise<Response> {
       ).bind(topic).all<User>();
       return Response.json({ owner: room?.owner_id || null, kind: room?.kind || 'group', members: results.map(publicUser) });
     }
+    if (sub === '/guests' && m === 'GET') {
+      // Approved guests without an account: the owner re-seals new keys for them (or leaves them out).
+      const { results } = await db.prepare("SELECT id, name, uid, pub FROM join_reqs WHERE topic = ? AND status = 'approved' AND user_id IS NULL ORDER BY name").bind(topic).all();
+      return Response.json({ guests: results });
+    }
     if (sub === '/claim' && m === 'POST') {
       if (room?.owner_id) fail(409, 'Phòng đã có chủ');
       if (room?.kind === 'dm') fail(400, 'Phòng chat riêng không có chủ');
@@ -250,7 +309,7 @@ async function route(req: Request, url: URL, env: ApiEnv): Promise<Response> {
     if (sub === '/move' && m === 'POST') {
       // New key for the room: kept members get it through sealed invites, removed ones lose the room.
       if (room?.owner_id !== me.id) fail(403, 'Chỉ chủ phòng làm được việc này');
-      const b = await body<{ newTopic?: string; remove?: string[]; invites?: { to: string; sealed: string }[] }>(req);
+      const b = await body<{ newTopic?: string; remove?: string[]; invites?: { to: string; sealed: string }[]; guests?: { id: string; reply: string }[]; removeGuests?: string[] }>(req);
       const newTopic = String(b.newTopic || '');
       if (!TOPIC.test(newTopic) || newTopic === topic) fail(400, 'newTopic');
       const remove = (Array.isArray(b.remove) ? b.remove : []).filter((x) => ID.test(x) && x !== me.id).slice(0, 500);
@@ -266,6 +325,18 @@ async function route(req: Request, url: URL, env: ApiEnv): Promise<Response> {
         if (!ID.test(inv?.to) || !memberSet.has(inv.to) || remove.includes(inv.to) || inv.to === me.id) continue;
         stmts.push(db.prepare("INSERT INTO invites (id, to_user, from_user, kind, topic, sealed, created_at) VALUES (?, ?, ?, 'move', ?, ?, ?)").bind(randomId(), inv.to, me.id, topic, sealedValue(inv.sealed), now()));
       }
+      // Guests: kept ones get the new key, removed ones lose the room; the old approval link stops working.
+      for (const id of (Array.isArray(b.removeGuests) ? b.removeGuests : []).filter((x) => ID.test(x)).slice(0, 500)) {
+        stmts.push(db.prepare("UPDATE join_reqs SET status = 'removed', reply = NULL, updated_at = ? WHERE id = ? AND topic = ?").bind(now(), id, topic));
+      }
+      for (const g of (Array.isArray(b.guests) ? b.guests : []).slice(0, 500)) {
+        if (!ID.test(g?.id)) continue;
+        stmts.push(db.prepare("UPDATE join_reqs SET topic = ?, reply = ?, updated_at = ? WHERE id = ? AND topic = ? AND status = 'approved'").bind(newTopic, sealedValue(g.reply), now(), g.id, topic));
+      }
+      stmts.push(
+        db.prepare("UPDATE join_reqs SET topic = ? WHERE topic = ? AND status = 'pending'").bind(newTopic, topic),
+        db.prepare('DELETE FROM join_links WHERE topic = ?').bind(topic),
+      );
       await db.batch(stmts);
       return Response.json({ ok: true });
     }

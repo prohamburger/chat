@@ -72,6 +72,17 @@ export async function recoveryKey(code: string, userId: string): Promise<CryptoK
   );
 }
 
+/* ---- sealing for a one-time key (join requests) ---- */
+
+export async function sealTo(pub: string, value: unknown, purpose: string): Promise<string> {
+  const eph = await newIdentity();
+  return eph.pub + '.' + (await seal(await sharedKey(eph.priv, pub, purpose), value));
+}
+export async function openFrom<T>(sealed: string, myPriv: JsonWebKey, purpose: string): Promise<T> {
+  const i = sealed.indexOf('.');
+  return open<T>(await sharedKey(myPriv, sealed.slice(0, i), purpose), sealed.slice(i + 1));
+}
+
 /* ---- adding a device ---- */
 
 /** Existing device: seal the account key to the new device's one-time key. */

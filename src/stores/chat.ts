@@ -21,6 +21,7 @@ import { createServerBus, type EventMeta, type ServerBus } from '@/services/serv
 import { compressImage, imgGet, imgPut } from '@/services/images';
 import { fileObjectUrl, uploadFile } from '@/services/files';
 import type { Recording } from '@/services/recorder';
+import { ding } from '@/services/sound';
 import { useAccountStore } from './account';
 import { useAppStore } from './app';
 
@@ -114,7 +115,7 @@ export const useChatStore = defineStore('chat', () => {
     const cursor = loadCursor(r);
     const seqs = messages.value.map((m) => m.seq).filter((s): s is number => !!s);
     minEventSeq.value = seqs.length ? Math.min(...seqs) : cursor ? cursor + 1 : Infinity;
-    const wantHash = '#' + new URLSearchParams({ r, k }).toString();
+    const wantHash = '#' + new URLSearchParams({ r }).toString(); // no key: copying the address does not invite anyone
     if (location.hash !== wantHash) history.replaceState(null, '', wantHash);
 
     let greet = false; // (re)connected: introduce ourselves once synced
@@ -204,7 +205,7 @@ export const useChatStore = defineStore('chat', () => {
       // A replay after a reconnect = messages missed while offline: they count as new too.
       const fresh = live || (firstSyncDone && meta.seq !== null && meta.seq > (loadCursor(r) || 0));
       if (fresh && m.uid !== identity.uid && !isViewing()) unreadHere.value++;
-      if (live && m.uid !== identity.uid && isViewing()) markSeen();
+      if (live && m.uid !== identity.uid) { if (isViewing()) markSeen(); else ding(); }
     }
 
     /** Run `op` on a message, or later if it has not been loaded yet. */

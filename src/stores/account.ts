@@ -12,7 +12,7 @@
 import { defineStore } from 'pinia';
 import { computed, reactive, ref, watch } from 'vue';
 import {
-  aesKey, newIdentity, newRecoveryCode, open, openFromDevice, randomB64, recoveryKey, seal, sealForDevice, sharedKey, type Identity,
+  aesKey, newIdentity, newRecoveryCode, open, openFromDevice, randomB64, recoveryKey, seal, sealForDevice, sealTo, sharedKey, type Identity,
 } from '@/lib/account-crypto';
 import { deriveRoom } from '@/lib/room-crypto';
 import { clean, randId } from '@/lib/text';
@@ -298,7 +298,7 @@ export const useAccountStore = defineStore('account', () => {
     } catch (e) {
       if (e instanceof ApiError && e.status === 403) {
         app.toast(e.message);
-        if (/mời ra khỏi/.test(e.message)) app.removeRoom(x.r);
+        if (/mời ra khỏi|hai người khác/.test(e.message)) app.removeRoom(x.r);
       }
     }
   }
@@ -384,17 +384,22 @@ export const useAccountStore = defineStore('account', () => {
    * new key in a sealed invite; people removed, and anyone holding only the old
    * link, are left in the old room. History stays in the old room.
    */
-  async function moveRoom(room: Room, removeIds: string[]): Promise<Room | null> {
+  async function moveRoom(room: Room, removeIds: string[], removeGuests: string[] = []): Promise<Room | null> {
     if (!user.value) return null;
     const { members } = await roomMembers(room);
     const next: SealedRoom = { r: randId(10), k: randId(16), name: room.name };
+    const topic = await topicOf(room.r, room.k);
     const newTopic = await topicOf(next.r, next.k);
     const invites = [];
     for (const p of members) {
       if (p.id === user.value.id || removeIds.includes(p.id) || !p.pub) continue;
       invites.push({ to: p.id, sealed: await sealFor(p, next) });
     }
-    await api('/rooms/' + (await topicOf(room.r, room.k)) + '/move', 'POST', { newTopic, remove: removeIds, invites });
+    // Guests approved through the join link get the new key sealed to their one-time key.
+    const { guests: list } = await api<{ guests: { id: string; pub: string }[] }>('/rooms/' + topic + '/guests');
+    const guests = [];
+    for (const g of list) if (!removeGuests.includes(g.id)) guests.push({ id: g.id, reply: await sealTo(g.pub, next, 'join') });
+    await api('/rooms/' + topic + '/move', 'POST', { newTopic, remove: removeIds, invites, guests, removeGuests });
     const moved = app.upsertRoom({ r: next.r, k: next.k, name: next.name, t: Date.now() });
     app.removeRoom(room.r);
     return moved;

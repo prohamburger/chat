@@ -10,6 +10,7 @@ import { sanitizeMsg } from '@/lib/message';
 import type { Message, Room } from '@/types';
 import { identity } from '@/services/identity';
 import * as store from '@/services/storage';
+import { ding } from '@/services/sound';
 import { createServerBus, type ServerBus } from '@/services/server-bus';
 import { currentSubscription, pushSupported, shareRoomsWithWorker, subscribePush, unsubscribePush, isIos, isStandalone } from '@/services/push';
 
@@ -106,7 +107,7 @@ export const useAppStore = defineStore('app', () => {
     list.sort((a, b) => a.ts - b.ts);
     store.storeMsgs(r, list);
     notePreview(r, m);
-    if (m.uid !== identity.uid) setUnread(r, (store.loadUnread()[r] || 0) + 1);
+    if (m.uid !== identity.uid) { setUnread(r, (store.loadUnread()[r] || 0) + 1); ding(); }
   }
   /** Stop push for one room (before it is deleted). */
   function unsubscribeRoom(r: string) { bgBuses.get(r)?.setPush(null); }

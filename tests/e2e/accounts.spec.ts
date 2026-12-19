@@ -97,6 +97,7 @@ test('accounts: friends, adding to rooms, direct chats, a second device and the 
   await refresh(an);
   await roomItem(an, 'Bình Trần').click();
   await expect(msg(an, 'nhắn riêng nè')).toBeVisible({ timeout: 15_000 });
+  await expect(an.locator('.invite-row', { hasText: 'Copy link mời' })).toHaveCount(0); // a direct chat stays two people
 
   // A second device for An: approved by the first one, then it has An's rooms.
   const an2 = await device(browser);
@@ -132,6 +133,61 @@ test('accounts: friends, adding to rooms, direct chats, a second device and the 
   await refresh(binh);
   await expect(roomItem(binh, 'Nhóm học')).toHaveCount(0, { timeout: 15_000 });
   await expect(roomItem(an, 'Nhóm học')).toHaveCount(1);
+});
+
+test('invite link needs the owner; the owner removes an offline guest; pasted images wait for Send', async ({ browser }) => {
+  const { page: owner } = await signUp(browser, 'dung', 'Dũng');
+  await owner.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await createRoom(owner, 'Nhóm duyệt');
+  await say(owner, 'chào khách');
+  await owner.locator('.invite-row', { hasText: 'Copy link mời' }).click();
+  await expect(owner.locator('.toast')).toContainText('Đã chép link mời', { timeout: 10_000 });
+  const link = await owner.evaluate(() => navigator.clipboard.readText());
+  expect(link).toMatch(/#j=[a-z0-9]{16}/);
+  expect(link).not.toContain('k=');
+
+  // A guest asks to join; nothing is readable before the owner approves.
+  const guest = await device(browser);
+  await guest.goto(link);
+  await guest.fill('.dlg input', 'Em khách');
+  await guest.click('.dlg button[type=submit]');
+  await expect(guest.locator('.toast')).toContainText('chờ chủ phòng duyệt');
+  await expect(owner.locator('[data-test=join-requests]')).toContainText('Em khách', { timeout: 20_000 });
+  await owner.click('[data-test=join-requests] [data-test=approve]');
+  await expect(roomItem(guest, 'Nhóm duyệt')).toBeVisible({ timeout: 20_000 });
+  await roomItem(guest, 'Nhóm duyệt').click();
+  await expect(msg(guest, 'chào khách')).toBeVisible({ timeout: 15_000 });
+  await say(guest, 'khách đây');
+  await expect(msg(owner, 'khách đây')).toBeVisible();
+
+  // The guest goes offline; the owner can still remove them.
+  const guestCtx = guest.context();
+  await guest.close();
+  const kick = owner.locator('[data-member="Em khách"] [data-test=kick]');
+  await expect(owner.locator('[data-member="Em khách"]')).toContainText('offline', { timeout: 15_000 });
+  await kick.click();
+  await owner.click('.dlg button[type=submit]');
+  await expect(owner.locator('.toast')).toContainText('Đã mời Em khách ra khỏi phòng', { timeout: 15_000 });
+  const back = await guestCtx.newPage();
+  await back.goto('./');
+  await expect(roomItem(back, 'Nhóm duyệt')).toHaveCount(0, { timeout: 20_000 });
+
+  // A pasted image waits above the input until Send.
+  const imgs = await owner.locator('.msg.mine img').count();
+  await owner.locator('[data-test=input]').evaluate(async (el) => {
+    const c = Object.assign(document.createElement('canvas'), { width: 40, height: 30 });
+    c.getContext('2d')!.fillRect(0, 0, 40, 30);
+    const blob = await new Promise<Blob>((ok) => c.toBlob((b) => ok(b!), 'image/png'));
+    const dt = new DataTransfer();
+    dt.items.add(new File([blob], 'a.png', { type: 'image/png' }));
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  await expect(owner.locator('[data-test=pending] img')).toHaveCount(1);
+  await owner.waitForTimeout(800);
+  await expect(owner.locator('.msg.mine img')).toHaveCount(imgs);
+  await owner.click('[data-test=send]');
+  await expect(owner.locator('[data-test=pending]')).toHaveCount(0);
+  await expect(owner.locator('.msg.mine img')).toHaveCount(imgs + 1, { timeout: 15_000 });
 });
 
 test('profile photo and name', async ({ browser }) => {
