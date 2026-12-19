@@ -28,6 +28,9 @@ const members = computed(() => {
   for (const p of chat.people) map.set(p.uid, { uid: p.uid, name: p.name, online: true });
   for (const s of Object.values(chat.seen)) if (!map.has(s.uid)) map.set(s.uid, { uid: s.uid, name: s.name, online: false });
   for (const m of [...chat.messages].reverse()) if (!map.has(m.uid)) map.set(m.uid, { uid: m.uid, name: m.name, online: false });
+  // One tab = one identity, so the same person can appear several times offline: keep one per name.
+  const seenNames = new Set([...map.values()].filter((p) => p.online).map((p) => p.name));
+  for (const [uid, p] of map) if (!p.online) { if (seenNames.has(p.name)) map.delete(uid); else seenNames.add(p.name); }
   return [...map.values()].sort((a, b) => Number(!!b.me) - Number(!!a.me) || Number(b.online) - Number(a.online));
 });
 const counts = computed(() => ({ img: images.value.length, file: files.value.length, voice: voices.value.length }));

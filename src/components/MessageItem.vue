@@ -62,12 +62,10 @@ function who(list: { n: string }[]) { return list.map((x) => x.n).join(', '); }
 
 <template>
   <div class="msg" :class="{ mine, first, last, deleted: m.deleted, tools: toolsOpen }" :data-id="m.id">
-    <div class="msg-avatar">
-      <Avatar v-if="last" :name="mine ? app.myName : m.name" :size="36" />
-    </div>
     <div class="msg-body">
       <div v-if="first" class="msg-meta"><span class="msg-name">{{ mine ? 'Bạn' : m.name }}</span><span class="msg-time">{{ fmtTime(m.ts) }}</span></div>
       <div class="bubble-row">
+        <div class="msg-avatar"><Avatar v-if="first" :name="mine ? app.myName : m.name" :size="40" /></div>
         <div class="bubble" :class="{ bare, jumbo, media: !!m.img && !m.deleted }" @click="onTap">
           <button v-if="m.re && !m.deleted" class="quote" @click.stop="emit('jump', m.re.id)">
             <b>{{ m.re.name }}</b><span>{{ m.re.text }}</span>

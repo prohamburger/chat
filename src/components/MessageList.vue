@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { GROUP_MS } from '@/config';
 import { dayKey, dayLabel } from '@/lib/text';
 import { identity } from '@/services/identity';
@@ -81,7 +81,14 @@ watch(() => {
 });
 watch(() => chat.current?.r, async () => { await nextTick(); toBottom(); });
 watch(() => chat.searchQ, async (q) => { if (!q) { await nextTick(); toBottom(); } });
-onMounted(() => toBottom());
+// Keep the bottom in view when the panel is resized (info panel, rotation, mobile keyboard).
+let ro: ResizeObserver | undefined;
+onMounted(() => {
+  toBottom();
+  ro = new ResizeObserver(() => { if (atBottom.value) toBottom(); });
+  if (scroller.value) ro.observe(scroller.value);
+});
+onBeforeUnmount(() => ro?.disconnect());
 
 function jump(id: string) {
   const el = scroller.value?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
