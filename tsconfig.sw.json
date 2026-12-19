@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "WebWorker"],
+    "types": [],
+    "tsBuildInfoFile": "node_modules/.tmp/sw.tsbuildinfo",
+    "paths": { "@/*": ["./src/*"] }
+  },
+  "include": ["src/sw/**/*.ts", "src/lib/**/*.ts", "src/config.ts", "src/types.ts"]
+}

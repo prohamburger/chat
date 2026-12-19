@@ -1,0 +1,198 @@
+// End-to-end: real browsers against the real worker (wrangler dev locally, or BASE_URL).
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+async function join(browser: Browser, name: string, hash: string): Promise<Page> {
+  const ctx = await browser.newContext({ permissions: ['microphone'] });
+  const page = await ctx.newPage();
+  await page.addInitScript((n) => localStorage.setItem('cn_name', n), name);
+  await page.goto('./' + hash);
+  return page;
+}
+
+const roomHash = (tag = '') => `#r=e2e${tag}${Date.now()}&k=k${Math.random().toString(36).slice(2)}`;
+const roomId = (hash: string) => new URLSearchParams(hash.slice(1)).get('r')!;
+const status = (p: Page) => p.locator('[data-test=status]');
+const messages = (p: Page) => p.locator('[data-test=messages]');
+const msg = (p: Page, text: string) => p.locator('.msg', { hasText: text });
+async function say(page: Page, text: string) {
+  await page.fill('[data-test=input]', text);
+  await page.press('[data-test=input]', 'Enter');
+}
+async function answer(page: Page, value?: string) {
+  if (value !== undefined) await page.fill('.dlg input', value);
+  await page.click('.dlg button[type=submit]');
+}
+
+test('three members see each other, messages, reactions and stickers', async ({ browser }) => {
+  const hash = roomHash();
+  const an = await join(browser, 'An', hash);
+  const binh = await join(browser, 'Binh', hash);
+  const chi = await join(browser, 'Chi', hash);
+  for (const p of [an, binh, chi]) await expect(status(p)).toContainText('3 người đang online', { timeout: 15_000 });
+
+  await say(an, 'chào từ An');
+  await say(binh, 'Bình đây');
+  for (const p of [an, binh, chi]) {
+    await expect(messages(p)).toContainText('chào từ An');
+    await expect(messages(p)).toContainText('Bình đây');
+  }
+  await expect(an.locator('.msg.mine')).toContainText('chào từ An');
+  await expect(an.locator('.msg:not(.mine)')).toContainText('Bình đây');
+
+  await chi.click('[data-test=emoji]');
+  await chi.click('[data-test=sticker-tab]');
+  await chi.locator('[data-sticker]').first().click();
+  await expect(binh.locator('[data-test=messages] img.sticker')).toHaveCount(1);
+
+  await msg(binh, 'chào từ An').hover();
+  await msg(binh, 'chào từ An').locator('.tool', { hasText: '❤️' }).click();
+  await expect(msg(an, 'chào từ An').locator('.react')).toContainText('❤️1');
+
+  await chi.context().close();
+  await expect(status(an)).toContainText('2 người đang online');
+});
+
+test('history, images and files are kept on the server', async ({ browser }) => {
+  const hash = roomHash();
+  const an = await join(browser, 'An', hash);
+  await expect(status(an)).toContainText('Chỉ có bạn', { timeout: 15_000 });
+  for (const t of ['một', 'hai', 'ba']) await say(an, 'tin ' + t);
+
+  const png = await an.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = 320; c.height = 200;
+    const g = c.getContext('2d')!; g.fillStyle = '#3a7'; g.fillRect(0, 0, 320, 200);
+    return c.toDataURL('image/png').split(',')[1];
+  });
+  await an.setInputFiles('[data-test=file]', { name: 'a.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await expect(an.locator('[data-test=messages] img.photo')).toHaveCount(1);
+  await an.setInputFiles('[data-test=file]', { name: 'ghi-chu.txt', mimeType: 'text/plain', buffer: Buffer.from('nội dung bí mật') });
+  await expect(msg(an, 'ghi-chu.txt').locator('.file-card')).toBeVisible();
+  await expect(an.locator('.msg.mine').last()).toContainText('Đã gửi', { timeout: 15_000 });
+  await an.context().close();
+
+  const dung = await join(browser, 'Dung', hash);
+  for (const t of ['một', 'hai', 'ba']) await expect(messages(dung)).toContainText('tin ' + t, { timeout: 15_000 });
+  await expect(dung.locator('[data-test=messages] img.photo')).toHaveCount(1, { timeout: 15_000 });
+  const [download] = await Promise.all([dung.waitForEvent('download'), msg(dung, 'ghi-chu.txt').locator('.file-card').click()]);
+  expect(download.suggestedFilename()).toBe('ghi-chu.txt');
+  expect(readFileSync(await download.path(), 'utf8')).toBe('nội dung bí mật');
+});
+
+test('edit, recall and seen receipts', async ({ browser }) => {
+  const hash = roomHash();
+  const an = await join(browser, 'An', hash);
+  const binh = await join(browser, 'Binh', hash);
+  await expect(status(an)).toContainText('2 người đang online', { timeout: 15_000 });
+
+  await say(an, 'sai chinh ta');
+  await expect(messages(binh)).toContainText('sai chinh ta');
+  // Edit with the up arrow in an empty box, as in most chat apps.
+  await an.press('[data-test=input]', 'ArrowUp');
+  await expect(an.locator('[data-test=input]')).toHaveValue('sai chinh ta');
+  await an.fill('[data-test=input]', 'đúng chính tả');
+  await an.press('[data-test=input]', 'Enter');
+  await expect(msg(binh, 'đúng chính tả')).toContainText('đã sửa');
+  await expect(messages(binh)).not.toContainText('sai chinh ta');
+
+  // Binh reads it: An sees Binh's avatar under the message.
+  await binh.bringToFront();
+  await binh.locator('[data-test=input]').focus();
+  await expect(msg(an, 'đúng chính tả').locator('.seen-av')).toHaveCount(1, { timeout: 15_000 });
+
+  await say(an, 'gửi nhầm');
+  await expect(messages(binh)).toContainText('gửi nhầm');
+  await msg(an, 'gửi nhầm').hover();
+  await msg(an, 'gửi nhầm').locator('[data-test=recall]').click();
+  await answer(an);
+  await expect(messages(binh)).toContainText('Tin nhắn đã thu hồi');
+  await expect(messages(binh)).not.toContainText('gửi nhầm');
+
+  // Someone joining later sees the edit and the recall too.
+  const chi = await join(browser, 'Chi', hash);
+  await expect(messages(chi)).toContainText('đúng chính tả', { timeout: 15_000 });
+  // The recalled message was deleted from the server, so newcomers never see it at all.
+  await expect(messages(chi)).not.toContainText('gửi nhầm');
+});
+
+test('voice messages', async ({ browser }) => {
+  const hash = roomHash();
+  const an = await join(browser, 'An', hash);
+  const binh = await join(browser, 'Binh', hash);
+  await expect(status(an)).toContainText('2 người đang online', { timeout: 15_000 });
+  await an.click('[data-test=mic]');
+  await expect(an.locator('.recording')).toBeVisible();
+  await an.waitForTimeout(1500);
+  await an.click('[data-test=rec-send]');
+  await expect(binh.locator('.msg .voice')).toHaveCount(1, { timeout: 15_000 });
+  await binh.locator('.msg .voice-play').click();
+  await expect(binh.locator('.msg .voice-play [aria-hidden]')).toHaveCount(1);
+  await expect(binh.locator('.toast.show')).toHaveCount(0);
+});
+
+test('unread badges, renames and reconnecting after going offline', async ({ browser }) => {
+  const room1 = roomHash();
+  const room2 = roomHash('b');
+  const an = await join(browser, 'An', room1);
+  const binh = await join(browser, 'Binh', room1);
+  await expect(status(an)).toContainText('2 người đang online', { timeout: 15_000 });
+
+  await binh.evaluate((h) => { location.hash = h; }, room2);
+  await expect(status(binh)).toContainText('Chỉ có bạn', { timeout: 15_000 });
+  await binh.evaluate((h) => { location.hash = h; }, room1);
+  await expect(status(binh)).toContainText('2 người đang online', { timeout: 15_000 });
+  const chi = await join(browser, 'Chi', room2);
+  await expect(status(chi)).toContainText('Chỉ có bạn', { timeout: 15_000 });
+  await say(chi, 'tin ở phòng 2');
+  await expect(binh.locator(`.room[data-room="${roomId(room2)}"] [data-test=badge]`)).toHaveText('1');
+
+  await an.click('.chat-head [title="Đổi tên phòng"]');
+  await answer(an, 'Hội bạn thân');
+  await expect(binh.locator('[data-test=room-name]')).toHaveText('Hội bạn thân');
+
+  await binh.context().setOffline(true);
+  await expect(status(binh)).toContainText('Mất kết nối', { timeout: 15_000 });
+  await say(an, 'lúc Bình mất mạng');
+  await binh.context().setOffline(false);
+  await expect(messages(binh)).toContainText('lúc Bình mất mạng', { timeout: 40_000 });
+  await expect(status(an)).toContainText('2 người đang online');
+});
+
+test('older messages load when scrolling up', async ({ browser }) => {
+  test.setTimeout(180_000);
+  const hash = roomHash();
+  const an = await join(browser, 'An', hash);
+  await expect(status(an)).toContainText('Chỉ có bạn', { timeout: 15_000 });
+  // 170 messages, paced under the server's rate limit.
+  await an.evaluate(async () => {
+    const pinia = (document.querySelector('#app') as unknown as { __vue_app__: { config: { globalProperties: { $pinia: { _s: Map<string, { sendText(t: string): Promise<void> }> } } } } }).__vue_app__.config.globalProperties.$pinia;
+    const chat = pinia._s.get('chat')!;
+    for (let i = 1; i <= 170; i++) { chat.sendText('tin số ' + i); await new Promise((r) => setTimeout(r, i < 50 ? 30 : 210)); }
+  });
+  await expect(an.locator('.msg.mine').last()).toContainText('Đã gửi', { timeout: 30_000 });
+  await an.context().close();
+
+  const binh = await join(browser, 'Binh', hash);
+  await expect(messages(binh)).toContainText('tin số 170', { timeout: 15_000 });
+  // Only the newest events come first; the oldest arrive when scrolling up.
+  await expect(binh.locator('.msg .text', { hasText: /^tin số 1$/ })).toHaveCount(0);
+  for (let i = 0; i < 6; i++) {
+    await messages(binh).evaluate((el) => { el.scrollTop = 0; el.dispatchEvent(new Event('scroll')); });
+    await binh.waitForTimeout(600);
+  }
+  await expect(binh.locator('.msg .text', { hasText: /^tin số 1$/ })).toHaveCount(1, { timeout: 15_000 });
+  await expect(binh.locator('.msg .text', { hasText: /^tin số \d+$/ })).toHaveCount(170);
+});
+
+test('a room with eight people: everybody gets every message once', async ({ browser }) => {
+  const hash = roomHash();
+  const names = ['An', 'Binh', 'Chi', 'Dung', 'Em', 'Giang', 'Ha', 'Khoa'];
+  const pages: Page[] = [];
+  for (const n of names) pages.push(await join(browser, n, hash));
+  for (const p of pages) await expect(status(p)).toContainText('8 người đang online', { timeout: 20_000 });
+  await Promise.all(pages.map((p, i) => say(p, 'xin chào từ ' + names[i])));
+  for (const p of pages) {
+    for (const n of names) await expect(messages(p)).toContainText('xin chào từ ' + n);
+    await expect(p.locator('.msg .text', { hasText: /^xin chào từ/ })).toHaveCount(8);
+  }
+});

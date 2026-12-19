@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "chat-nhanh",
-  "main": "worker/index.js",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-04-01",
   // The built site (vite build → dist/) is served as static assets; /api/* reaches the worker.
   "assets": { "directory": "./dist" },
@@ -11,7 +11,10 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChatRoom"] }],
   "vars": {
     // Extra origins allowed to open room sockets, comma-separated (the worker's own host is always allowed).
-    "ALLOWED_ORIGINS": ""
+    "ALLOWED_ORIGINS": "",
+    // Web Push (VAPID). The private key is a secret: npx wrangler secret put VAPID_PRIVATE_KEY
+    "VAPID_PUBLIC_KEY": "BCzwHyP-EExCcrR9v-ubzE3ud5heMYMeOWN14ZvA-pEmCkBEWgtj3wN0Re6pv8m4TK6CLU-KfeLLQN9ZCiLXoEw",
+    "VAPID_SUBJECT": "https://chat-nhanh.bacuong1107.workers.dev"
   },
   "observability": { "enabled": true }
 }
