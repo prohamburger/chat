@@ -13,6 +13,7 @@ import Avatar from './Avatar.vue';
 import FileCard from './FileCard.vue';
 import Icon from './Icon.vue';
 import RichText from './RichText.vue';
+import SongCard from './SongCard.vue';
 import VoicePlayer from './VoicePlayer.vue';
 
 const props = defineProps<{ m: Message; first: boolean; last: boolean; seenBy: SeenMark[]; status?: 'sending' | 'sent' | 'seen' | '' }>();
@@ -25,7 +26,7 @@ const mine = computed(() => props.m.uid === identity.uid);
 const jumbo = computed(() => !props.m.st && !props.m.img && !props.m.file && !props.m.voice && !props.m.deleted && isJumboEmoji(props.m.text));
 const bare = computed(() => !!props.m.st || jumbo.value);
 const editable = computed(() => canModify(props.m, identity.uid));
-const textOnly = computed(() => !props.m.st && !props.m.img && !props.m.file && !props.m.voice);
+const textOnly = computed(() => !props.m.st && !props.m.img && !props.m.file && !props.m.voice && !props.m.song);
 const imgUrl = computed(() => (props.m.img ? imgGet(props.m.img.i) : undefined));
 const imgMissing = computed(() => !!props.m.img && chat.missingImages.has(props.m.img.i));
 const imgBox = computed(() => {
@@ -78,6 +79,7 @@ function who(list: { n: string }[]) { return list.map((x) => x.n).join(', '); }
           </template>
           <FileCard v-else-if="m.file" :file="m.file" />
           <VoicePlayer v-else-if="m.voice" :voice="m.voice" />
+          <SongCard v-else-if="m.song" :m="m" />
           <span v-else class="text"><RichText :text="m.text" :query="chat.searchQ" /></span>
           <span v-if="m.edited && !m.deleted" class="edited">đã sửa</span>
         </div>

@@ -326,4 +326,23 @@ test('listening together: a shared YouTube queue, first come first played', asyn
   await expect(binh.locator('[data-test=music-player]')).toHaveCount(0);
   await expect(binh.locator('[data-test=music-notes]')).toHaveCount(0);
   await expect(chi.locator('[data-test=now-playing]')).toHaveCount(0);
+
+  // Every pick is a card in the chat, from whoever picked it: the others score it…
+  const card = (p: Page, v: string) => p.locator(`[data-test=song-card][data-v="${v}"]`);
+  await expect(card(chi, A)).toBeVisible();
+  await expect(card(chi, B)).toBeVisible();
+  await expect(card(an, A).locator('[data-test=song-stars]')).toHaveCount(0); // not my own pick
+  await card(chi, A).locator('[data-test=song-stars] button').nth(3).click(); // 4 stars
+  await expect(card(an, A).locator('[data-test=song-avg]')).toContainText('4.0');
+  // …and vote to hear it again: more than half of the people here (An + Chi) puts it back on.
+  await card(an, A).locator('[data-test=song-yes]').click();
+  await expect(card(chi, A).locator('[data-test=song-yes]')).toContainText('1');
+  await expect(chi.locator('[data-test=now-playing]')).toHaveCount(0); // 1 of 2 is not enough
+  await card(chi, A).locator('[data-test=song-yes]').click();
+  await expect(an.locator('[data-test=now-playing]')).toHaveAttribute('data-v', A);
+  await expect(card(an, A)).toContainText('Đang phát');
+  if (process.env.SKIN_SHOTS) {
+    await card(chi, B).scrollIntoViewIfNeeded();
+    await chi.screenshot({ path: `${process.env.SKIN_SHOTS}/music-cards.png` });
+  }
 });

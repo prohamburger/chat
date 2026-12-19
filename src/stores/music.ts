@@ -17,11 +17,13 @@ import { defineStore } from 'pinia';
 import { computed, ref, shallowRef, watch } from 'vue';
 import { clean, randId } from '@/lib/text';
 import { identity } from '@/services/identity';
+import type { Message } from '@/types';
 import { useAccountStore } from './account';
 import { useAppStore } from './app';
 import { useChatStore } from './chat';
 
-export interface Track { id: string; v: string; t: string; c: string; by: string; n: string }
+/** `src`: the song card (message id) it came from, so a "listen again" vote queues it once. */
+export interface Track { id: string; v: string; t: string; c: string; by: string; n: string; src?: string }
 export interface MusicState {
   q: Track[];
   now: Track | null;
@@ -39,7 +41,8 @@ const EMPTY: MusicState = { q: [], now: null, pos: 0, at: 0, play: false };
 function track(x: unknown): Track | null {
   const o = x as Partial<Track> | null;
   if (!o || typeof o.v !== 'string' || !VIDEO_ID.test(o.v)) return null;
-  return { id: clean(o.id, 16) || randId(8), v: o.v, t: clean(o.t, 200) || 'YouTube', c: clean(o.c, 100), by: clean(o.by, 40), n: clean(o.n, 40) || 'Ẩn danh' };
+  const src = clean(o.src, 40);
+  return { id: clean(o.id, 16) || randId(8), v: o.v, t: clean(o.t, 200) || 'YouTube', c: clean(o.c, 100), by: clean(o.by, 40), n: clean(o.n, 40) || 'Ẩn danh', ...(src ? { src } : {}) };
 }
 export function sanitizeMusic(x: unknown): MusicState {
   const o = x as Partial<MusicState> | null;
@@ -156,15 +159,31 @@ export const useMusicStore = defineStore('music', () => {
     return { ...s, now, pos: 0, at: serverNow(), play: !!now };
   };
 
-  function add(info: VideoInfo) {
-    const t: Track = { id: randId(8), v: info.v, t: clean(info.t, 200) || 'YouTube', c: clean(info.c, 100), by: identity.uid, n: app.myName };
+  /** Queue a song I picked; it also shows in the chat as a card from me (scores, "listen again?"). */
+  async function add(info: VideoInfo) {
+    const card = randId(14);
+    const t: Track = { id: randId(8), v: info.v, t: clean(info.t, 200) || 'YouTube', c: clean(info.c, 100), by: identity.uid, n: app.myName, src: card };
     listening.value = true; // whoever picks a song wants to hear it
-    return update((s) => {
+    const ok = await update((s) => {
       if (s.q.length >= MAX_QUEUE) { app.toast('Hàng đợi đã đầy (' + MAX_QUEUE + ' bài)'); return null; }
       s.q.push(t);
       return s.now ? s : startNext(s);
     });
+    if (ok) chat.postSong({ v: t.v, t: t.t, c: t.c }, card);
+    return ok;
   }
+  /** The room voted to hear a song card again: queue it, unless it is already playing or queued. */
+  function again(card: Message) {
+    const song = card.song;
+    if (!song) return Promise.resolve(false);
+    return update((s) => {
+      if (s.now?.src === card.id || s.q.some((x) => x.src === card.id) || s.q.length >= MAX_QUEUE) return null;
+      s.q.push({ id: randId(8), v: song.v, t: song.t, c: song.c, by: card.uid, n: card.name, src: card.id });
+      return s.now ? s : startNext(s);
+    });
+  }
+  /** Is this song card's song playing or waiting in the queue now? */
+  const queued = (cardId: string) => state.value.now?.src === cardId || state.value.q.some((x) => x.src === cardId);
   function remove(id: string) {
     return update((s) => {
       if (s.now?.id === id) return canRemove(s.now) ? startNext(s) : null;
@@ -200,5 +219,5 @@ export const useMusicStore = defineStore('music', () => {
     return update((s) => (s.now?.id === id ? startNext(s) : null), true);
   }
 
-  return { state, ver, listening, stop, playing, playIsHere, playRoomName, duration, slot, volume, setVolume, ownerUid, isOwner, canRemove, canControl, canBump, position, add, remove, bump, toggle, seek, skip, ended };
+  return { state, ver, listening, stop, playing, playIsHere, playRoomName, duration, slot, volume, setVolume, ownerUid, isOwner, canRemove, canControl, canBump, position, add, again, queued, remove, bump, toggle, seek, skip, ended };
 });

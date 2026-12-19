@@ -25,6 +25,7 @@ import InfoPanel from './InfoPanel.vue';
 import MusicMark from './MusicMark.vue';
 import MusicMini from './MusicMini.vue';
 import RichText from './RichText.vue';
+import SongCard from './SongCard.vue';
 import VoicePlayer from './VoicePlayer.vue';
 
 const app = useAppStore();
@@ -136,7 +137,7 @@ async function onScroll() {
   const h = e.scrollHeight;
   if (await chat.loadOlder()) { await nextTick(); e.scrollTop = e.scrollHeight - h; }
 }
-const canEdit = (m: Message) => canModify(m, identity.uid) && !m.st && !m.img && !m.file && !m.voice;
+const canEdit = (m: Message) => canModify(m, identity.uid) && !m.st && !m.img && !m.file && !m.voice && !m.song;
 function reply(m: Message) { if (!m.deleted) { chat.setReply(m); composer.value?.focus(); } }
 function edit(m: Message) { if (canEdit(m)) { chat.startEdit(m); composer.value?.focus(); } }
 async function recall(m: Message) {
@@ -299,6 +300,7 @@ const updated = computed(() => msgs.value[msgs.value.length - 1]?.ts);
                     </template>
                     <FileCard v-else-if="m.file" :file="m.file" />
                     <VoicePlayer v-else-if="m.voice" :voice="m.voice" />
+                    <SongCard v-else-if="m.song" :m="m" />
                     <RichText v-else :text="m.text" :query="chat.searchQ" />
                   </div>
                   <div v-if="!m.deleted" class="pj-c-foot" @click.stop>

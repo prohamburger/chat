@@ -10,11 +10,11 @@
 import { defineStore } from 'pinia';
 import { computed, reactive, ref, shallowRef } from 'vue';
 import { FILE_MAX, FIRST_SYNC_EVENTS, IMG_MAX_B64, IMG_MAX_FILE, OLDER_PAGE, REACTIONS, VOICE_MAX_SEC } from '@/config';
-import { canModify, fallbackText, msgPreview, sanitizeMsg } from '@/lib/message';
+import { canModify, fallbackText, msgPreview, sanitizeMsg, songText } from '@/lib/message';
 import { defaultRoomName } from '@/lib/rooms';
 import { STICKER_BY_ID } from '@/lib/stickers';
 import { clean, randId } from '@/lib/text';
-import type { EventType, Message, Peer, ReplyRef, Room, SeenMark } from '@/types';
+import type { EventType, Message, Peer, ReplyRef, Room, SeenMark, SongRef } from '@/types';
 import { identity, ownership } from '@/services/identity';
 import { loadCursor, loadMsgs, saveCursor, storeMsgs } from '@/services/storage';
 import { createServerBus, type EventMeta, type ServerBus } from '@/services/server-bus';
@@ -155,6 +155,8 @@ export const useChatStore = defineStore('chat', () => {
           case 'edit': return onEdit(d, uid, live);
           case 'del': return onDel(d, uid, live);
           case 'rname': return onRename(d, live);
+          case 'rate': return onRate(d, uid, live);
+          case 'again': return onAgain(d, uid, live);
         }
       },
       onKv(key, v) {
@@ -198,7 +200,7 @@ export const useChatStore = defineStore('chat', () => {
       if (meta.seq) m.seq = meta.seq;
       const have = find(m.id);
       if (have) { if (!have.seq && m.seq) have.seq = m.seq; return; }
-      delete m.edited; delete m.deleted; // only edit/del events may set these
+      delete m.edited; delete m.deleted; delete m.rates; delete m.again; // only their own events set these
       messages.value.push(m);
       const ops = orphans.get(m.id);
       if (ops) { orphans.delete(m.id); ops.forEach((f) => f()); }
@@ -228,6 +230,30 @@ export const useChatStore = defineStore('chat', () => {
       const x = d as Record<string, unknown>;
       if (!x || clean(x.u, 40) !== uid) return;
       onTarget(clean(x.id, 40), live, (m) => mutateReact(m, String(x.e), uid, clean(x.n, 40), !!x.on));
+    }
+    /** A score (1–5, 0 = taken back) of a song card; never by whoever picked the song. */
+    function onRate(d: unknown, uid: string, live: boolean) {
+      const x = d as Record<string, unknown>;
+      if (!x || clean(x.u, 40) !== uid) return;
+      const s = Math.round(Number(x.s));
+      if (!(s >= 0 && s <= 5)) return;
+      onTarget(clean(x.id, 40), live, (m) => {
+        if (!m.song || m.uid === uid) return;
+        const rates = { ...(m.rates || {}) };
+        if (s) rates[uid] = { n: clean(x.n, 40) || 'Ẩn danh', s }; else delete rates[uid];
+        m.rates = rates;
+      });
+    }
+    /** "Listen again?" yes/no (null = taken back) on a song card. */
+    function onAgain(d: unknown, uid: string, live: boolean) {
+      const x = d as Record<string, unknown>;
+      if (!x || clean(x.u, 40) !== uid || (typeof x.y !== 'boolean' && x.y !== null)) return;
+      onTarget(clean(x.id, 40), live, (m) => {
+        if (!m.song) return;
+        const again = { ...(m.again || {}) };
+        if (x.y === null) delete again[uid]; else again[uid] = { n: clean(x.n, 40) || 'Ẩn danh', y: x.y as boolean };
+        m.again = again;
+      });
     }
     function onEdit(d: unknown, uid: string, live: boolean) {
       const x = d as Record<string, unknown>;
@@ -273,7 +299,7 @@ export const useChatStore = defineStore('chat', () => {
     m.deleted = true;
     m.text = 'Tin nhắn đã thu hồi';
     m.reactions = {};
-    delete m.st; delete m.img; delete m.file; delete m.voice; delete m.re;
+    delete m.st; delete m.img; delete m.file; delete m.voice; delete m.re; delete m.song; delete m.rates; delete m.again;
   }
 
   /* ============================ my actions ============================ */
@@ -399,6 +425,33 @@ export const useChatStore = defineStore('chat', () => {
     bus.value?.send('react', { id: m.id, e, u: identity.uid, n: app.myName, on }, { keep: true });
   }
 
+  /* ---- song cards (listening together) ---- */
+  /** A card in the chat for a song I picked; any reply in progress stays for my next message. */
+  async function postSong(song: SongRef, id?: string) {
+    const keep = replyTo.value;
+    replyTo.value = null;
+    await post({ text: songText(song.t), song }, id);
+    replyTo.value = keep;
+  }
+  /** My 1–5 star score of someone else's song (0 takes it back). */
+  function rateSong(m: Message, s: number) {
+    if (!m.song || m.deleted || m.uid === identity.uid) return;
+    const rates = { ...(m.rates || {}) };
+    if (s) rates[identity.uid] = { n: app.myName, s }; else delete rates[identity.uid];
+    m.rates = rates;
+    save();
+    bus.value?.send('rate', { id: m.id, u: identity.uid, n: app.myName, s }, { keep: true });
+  }
+  /** My "listen again?" answer (null takes it back). */
+  function voteAgain(m: Message, y: boolean | null) {
+    if (!m.song || m.deleted) return;
+    const again = { ...(m.again || {}) };
+    if (y === null) delete again[identity.uid]; else again[identity.uid] = { n: app.myName, y };
+    m.again = again;
+    save();
+    bus.value?.send('again', { id: m.id, u: identity.uid, n: app.myName, y }, { keep: true });
+  }
+
   function setReply(m: Message | null) {
     editing.value = null;
     replyTo.value = m ? { id: m.id, name: m.name, text: msgPreview(m).slice(0, 200) } : null;
@@ -471,7 +524,7 @@ export const useChatStore = defineStore('chat', () => {
   return {
     current, messages, peers, typing, seen, status, replyTo, editing, searchQ, unreadHere, uploads, missingImages,
     loadingOlder, hasOlder, onlineCount, people, typingNames, bus, music,
-    enterRoom, leave, sayBye, sendText, sendSticker, sendAttachments, sendVoice, startEdit, recall, toggleReact,
+    enterRoom, leave, sayBye, sendText, sendSticker, sendAttachments, sendVoice, startEdit, recall, toggleReact, postSong, rateSong, voteAgain,
     setReply, rename, announceName, sendTyping, markSeen, loadOlder, ensureImage, attachmentUrl, clearUnreadHere,
   };
 });

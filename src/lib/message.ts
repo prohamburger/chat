@@ -6,6 +6,17 @@ import type { Message, Reaction } from '../types';
 const ID = (v: unknown) => clean(v, 40);
 const dim = (v: unknown) => Math.max(1, Math.min(4096, Math.round(Number(v)) || 1));
 const MIME = /^[\w.+-]+\/[\w.+-]+$/;
+const YT_ID = /^[A-Za-z0-9_-]{11}$/;
+/** A per-user record (`uid -> value`) from the cache, each value checked by `ok`. */
+function pick<T>(raw: unknown, ok: (x: Record<string, unknown>) => T | null): Record<string, T> | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const out: Record<string, T> = {};
+  for (const [u, x] of Object.entries(raw as Record<string, unknown>).slice(0, 500)) {
+    const v = x && typeof x === 'object' ? ok(x as Record<string, unknown>) : null;
+    if (v && ID(u)) out[ID(u)] = v;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
 
 /** Validate and normalise a message received from the network. */
 export function sanitizeMsg(raw: unknown, now = Date.now()): Message | null {
@@ -43,10 +54,19 @@ export function sanitizeMsg(raw: unknown, now = Date.now()): Message | null {
   }
   const re = m.re as Record<string, unknown> | undefined;
   if (re && typeof re === 'object' && ID(re.id)) out.re = { id: ID(re.id), name: clean(re.name, 40) || 'Ẩn danh', text: clean(re.text, 200) };
+  const song = m.song as Record<string, unknown> | undefined;
+  if (song && typeof song === 'object' && YT_ID.test(String(song.v))) {
+    out.song = { v: String(song.v), t: clean(song.t, 200) || 'YouTube', c: clean(song.c, 100) };
+    // Scores and votes arrive as their own events; these copies live in this browser's cache.
+    const rates = pick(m.rates, (x) => { const s = Math.round(Number(x.s)); return s >= 1 && s <= 5 ? { n: clean(x.n, 40), s } : null; });
+    const again = pick(m.again, (x) => (typeof x.y === 'boolean' ? { n: clean(x.n, 40), y: x.y } : null));
+    if (rates) out.rates = rates;
+    if (again) out.again = again;
+  }
   // Local-only fields kept in this browser's cache.
   if (Number.isInteger(m.seq)) out.seq = m.seq as number;
   if (Number(m.edited) > 0) out.edited = Number(m.edited);
-  if (m.deleted === true) { out.deleted = true; delete out.img; delete out.file; delete out.voice; delete out.st; }
+  if (m.deleted === true) { out.deleted = true; delete out.img; delete out.file; delete out.voice; delete out.st; delete out.song; delete out.rates; delete out.again; }
   return out;
 }
 
@@ -59,6 +79,9 @@ export function msgPreview(m: Pick<Message, 'text' | 'st' | 'img' | 'file' | 'vo
   if (m.file) return '[Tệp] ' + m.file.name;
   return m.text;
 }
+
+/** The text a song card carries, for previews and clients without song cards. */
+export const songText = (t: string) => '♪ Đã chọn bài: ' + t;
 
 /** Plain-text fallback carried in `text` for clients that don't know the attachment kind. */
 export function fallbackText(m: Pick<Message, 'text' | 'st' | 'img' | 'file' | 'voice'>): string {

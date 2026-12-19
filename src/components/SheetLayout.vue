@@ -25,6 +25,7 @@ import InfoPanel from './InfoPanel.vue';
 import MusicMark from './MusicMark.vue';
 import MusicMini from './MusicMini.vue';
 import RichText from './RichText.vue';
+import SongCard from './SongCard.vue';
 import VoicePlayer from './VoicePlayer.vue';
 
 const app = useAppStore();
@@ -251,6 +252,7 @@ const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.jo
                 </template>
                 <FileCard v-else-if="m.file" :file="m.file" />
                 <VoicePlayer v-else-if="m.voice" :voice="m.voice" />
+                <SongCard v-else-if="m.song" :m="m" />
                 <span v-else class="text"><RichText :text="m.text" :query="chat.searchQ" /></span>
                 <span v-if="m.edited && !m.deleted" class="xl-muted"> (đã sửa)</span>
               </td>

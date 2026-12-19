@@ -68,7 +68,7 @@ function onKey(e: KeyboardEvent) {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); return; }
   if (e.key === 'Escape') { cancelBar(); pickerOpen.value = false; return; }
   if (e.key === 'ArrowUp' && !text.value) {
-    const mine = [...chat.messages].reverse().find((m) => m.uid === identity.uid && !m.deleted && !m.st && !m.img && !m.file && !m.voice);
+    const mine = [...chat.messages].reverse().find((m) => m.uid === identity.uid && !m.deleted && !m.st && !m.img && !m.file && !m.voice && !m.song);
     if (mine) { e.preventDefault(); chat.startEdit(mine); }
   }
 }

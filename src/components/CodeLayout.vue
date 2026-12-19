@@ -27,6 +27,7 @@ import InfoPanel from './InfoPanel.vue';
 import MusicMark from './MusicMark.vue';
 import MusicMini from './MusicMini.vue';
 import RichText from './RichText.vue';
+import SongCard from './SongCard.vue';
 import VoicePlayer from './VoicePlayer.vue';
 
 const app = useAppStore();
@@ -380,6 +381,7 @@ const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.jo
                   </template>
                   <span v-else-if="l.m.file" class="vs-inline"><FileCard :file="l.m.file" /></span>
                   <span v-else-if="l.m.voice" class="vs-inline"><VoicePlayer :voice="l.m.voice" /></span>
+                  <span v-else-if="l.m.song" class="vs-inline"><SongCard :m="l.m" /></span>
                   <span v-else class="tk-s">{{ quote(l.m.text) }}<RichText :text="escaped(l.m.text)" :query="chat.searchQ" />{{ quote(l.m.text) }}</span>
                   <span v-for="(t, k) in l.post" :key="'b' + k" :class="tokClass(t, l.m)">{{ t[1] }}</span>
                   <span v-if="l.m.edited && !l.m.deleted" class="vs-blame">edited</span>
@@ -388,7 +390,7 @@ const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.jo
                 <span v-if="!l.m.deleted" class="vs-lens" @click.stop>
                   <button data-test="vs-reply" @click="reply(l.m)">Reply</button>
                   <template v-if="canModify(l.m, identity.uid)">
-                    <button v-if="!l.m.st && !l.m.img && !l.m.file && !l.m.voice" @click="edit(l.m)">Edit</button><button @click="recall(l.m)">Unsend</button>
+                    <button v-if="!l.m.st && !l.m.img && !l.m.file && !l.m.voice && !l.m.song" @click="edit(l.m)">Edit</button><button @click="recall(l.m)">Unsend</button>
                   </template>
                   <button v-for="e in REACTIONS" :key="e" class="em" :title="'React ' + e" @click="chat.toggleReact(l.m, e)">{{ e }}</button>
                 </span>

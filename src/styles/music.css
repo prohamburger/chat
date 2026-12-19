@@ -84,6 +84,32 @@
 .np-listen.on { background: var(--accent-soft); color: var(--accent); }
 @media (max-width: 640px) { .np-by, .np-ctl [data-test=np-back], .np-ctl [data-test=np-fwd] { display: none; } }
 
+/* ---- song card in the chat (SongCard): works on light and dark skins ---- */
+.song-card { display: flex; flex-direction: column; gap: 8px; width: 300px; max-width: 100%; padding: 2px 0; font-size: 13px; line-height: 1.3; white-space: normal; }
+.sc-top { display: flex; gap: 10px; align-items: center; }
+.sc-cover { width: 96px; height: 54px; flex: none; object-fit: cover; border-radius: 6px; background: #0002; }
+.sc-main { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.sc-tag { font-size: 11px; font-weight: 700; letter-spacing: .02em; color: var(--accent, #0c66e4); }
+.sc-title { font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sc-ch, .sc-muted { opacity: .7; font-size: 12px; }
+.sc-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sc-stars { display: inline-flex; }
+.sc-stars button { font-size: 20px; line-height: 1; padding: 0 1px; color: #8888; background: none; border: 0; cursor: pointer; transition: transform .1s; }
+.sc-stars button.on { color: #f5b301; }
+.sc-stars button:hover { transform: scale(1.2); }
+.sc-avg { font-weight: 600; color: #e0a100; }
+.sc-avg small { font-weight: 400; opacity: .75; color: inherit; }
+.sc-q { font-weight: 600; }
+.sc-btn { height: 26px; padding: 0 10px; border-radius: 13px; border: 1px solid #8886; background: none; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.sc-btn:hover { background: #8882; }
+.sc-btn.on { background: var(--accent, #0c66e4); border-color: transparent; color: #fff; }
+.vs .song-card { color: #ccc; }
+.vs-inline .song-card { display: inline-flex; vertical-align: top; margin: 4px 0; padding: 8px 10px; border: 1px solid #3c3c3c; border-radius: 4px; background: #252526; font-family: system-ui, sans-serif; }
+.vs .sc-tag { color: #4fc1ff; }
+.xl .sc-tag, .xl .sc-btn.on { color: #217346; }
+.xl .sc-btn.on { background: #217346; color: #fff; }
+.xl .song-card { padding: 4px 0; }
+
 /* ---- MusicMini in the skins ---- */
 .mm { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .mm button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; }
