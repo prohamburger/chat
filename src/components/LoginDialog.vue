@@ -68,6 +68,7 @@ function close() {
       <p v-else class="muted">Đăng nhập Google chưa được bật trên máy chủ này.</p>
       <p v-if="gisError" class="error">{{ gisError }}</p>
       <p v-if="account.busy" class="muted">Đang đăng nhập…</p>
+      <small class="legal"><a href="/privacy.html" target="_blank">Quyền riêng tư</a> · <a href="/terms.html" target="_blank">Điều khoản</a></small>
     </div>
     <form v-if="account.config.devLogin" class="dev-login" @submit.prevent="account.loginDev(devEmail, devName)">
       <small>Đăng nhập thử (chỉ máy local)</small>

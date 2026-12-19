@@ -447,3 +447,4 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 @media (hover: none), (pointer: coarse) {
   input, textarea, select, .search input, .composer textarea, .dlg input { font-size: 16px; }
 }
+.legal { color: var(--muted); font-size: 12px; }
