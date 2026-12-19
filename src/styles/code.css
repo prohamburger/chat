@@ -106,12 +106,12 @@
 .tk-s { color: #ce9178; }
 .vs-msg.deleted code { opacity: .7; }
 .vs-blame { margin-left: 20px; color: #ffffff59; font-style: italic; font-size: 13px; }
-/* Blame column: who wrote each line, named on the first line of their run, with a colour bar per person. */
-.vs-gb { position: relative; width: 140px; flex: none; display: flex; align-items: baseline; gap: 8px; padding: 0 10px 0 12px; font: 12px/20px 'Segoe UI', sans-serif; color: var(--fg2); overflow: hidden; white-space: nowrap; user-select: none; }
-.vs-gb::before { content: ''; position: absolute; left: 4px; top: 0; bottom: 0; width: 2px; background: var(--who, transparent); opacity: .55; }
-.vs-gb.first::before { top: 4px; }
+/* Blame column like a git blame view: each "commit" named on its first line, a heat mark by age on every line. */
+.vs-gb { position: relative; width: 190px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 12px 0 8px; font: 12px/20px 'Segoe UI', sans-serif; color: var(--fg2); overflow: hidden; white-space: nowrap; user-select: none; }
+.vs-gb.first { box-shadow: inset 0 1px 0 #ffffff14; } /* line between commits */
+.vs-gb::after { content: ''; position: absolute; right: 4px; top: 0; bottom: 0; width: 2px; background: var(--heat, transparent); opacity: .7; } /* heat mark by age */
+.vs-av { flex: none; width: 14px; height: 14px; border-radius: 50%; display: grid; place-items: center; background: var(--who); color: #1e1e1e; font: 700 9px/1 'Segoe UI', sans-serif; font-style: normal; }
 .vs-gb b { font-weight: 400; color: #a8a8a8; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
-.vs-gb b::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--who); vertical-align: 1px; }
 .vs-gb small { color: #7a7a7a; font-size: 11px; flex: none; }
 .vs-msg.sel .vs-gb { background: #ffffff0d; }
 .vs-reacts { margin-left: 10px; padding: 0 6px; border-radius: 3px; background: #2d2d30; font-size: 12px; }

@@ -125,10 +125,10 @@ const lines = computed<Line[]>(() => {
       out.push({ kind: 'msg', m, i, pre, post, first: true, inner: false });
     } else {
       const b = BLOCKS[hash(m.id) % BLOCKS.length](w);
-      const code = (toks: Tok[], first: boolean): Line => ({ kind: 'code', m, toks, text: toks.map((t) => t[1]).join(''), first });
+      const code = (toks: Tok[], first: boolean, by = m): Line => ({ kind: 'code', m: by, toks, text: toks.map((t) => t[1]).join(''), first });
       out.push(code(b.open, true));
       for (let k = i; k < j; k++) out.push({ kind: 'msg', m: list[k], i: k, pre: b.pre, post: b.post, first: false, inner: true });
-      out.push(code(b.close, false));
+      out.push(code(b.close, false, list[j - 1]));
     }
     i = j;
   }
@@ -141,6 +141,25 @@ const authorColor = computed(() => {
   for (const m of msgs.value) if (!map.has(m.uid)) map.set(m.uid, BLAME[map.size % BLAME.length]);
   return map;
 });
+/* Blame gutter like a git blame view: a "commit" is one person's messages within the same minute.
+   Its first line names it (avatar, author, how long ago); every line gets a heat mark by age. */
+function hunkStart(n: number) {
+  const cur = lines.value[n], prev = lines.value[n - 1];
+  if (cur.kind === 'day') return false;
+  return !prev || prev.kind === 'day' || prev.m.uid !== cur.m.uid || Math.floor(prev.m.ts / 60_000) !== Math.floor(cur.m.ts / 60_000);
+}
+function ago(ts: number) {
+  const s = (Date.now() - ts) / 1000;
+  if (s < 60) return 'vừa xong';
+  if (s < 3600) return Math.floor(s / 60) + ' phút trước';
+  if (s < 86400) return Math.floor(s / 3600) + ' giờ trước';
+  if (s < 30 * 86400) return Math.floor(s / 86400) + ' ngày trước';
+  return new Date(ts).toLocaleDateString('vi-VN');
+}
+const heat = (ts: number) => {
+  const h = (Date.now() - ts) / 3600_000;
+  return h < 1 ? '#f0883e' : h < 24 ? '#c9803f' : h < 24 * 7 ? '#8a6d4a' : '#5a5a5a';
+};
 const selId = ref<string | null>(null);
 const selMsg = computed(() => msgs.value.find((m) => m.id === selId.value) || null);
 const selLine = computed(() => lines.value.findIndex((l) => l.kind === 'msg' && l.m.id === selId.value) + 1);
@@ -335,15 +354,15 @@ const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.jo
             <template v-for="(l, n) in lines" :key="l.kind === 'msg' ? l.m.id : 'd' + n">
               <div v-if="l.kind === 'day'" class="vs-line"><span class="vs-gb" /><span class="ln">{{ n + 1 }}</span><code class="tk-c">// ── {{ l.text }} ──</code></div>
               <div v-else-if="l.kind === 'code'" class="vs-line">
-                <span class="vs-gb" :class="{ first: l.first }" :style="{ '--who': authorColor.get(l.m.uid) }" :title="handle(l.m) + ' · ' + new Date(l.m.ts).toLocaleString('vi-VN')">
-                  <template v-if="l.first"><b>{{ handle(l.m) }}</b><small>{{ fmtTime(l.m.ts) }}</small></template>
+                <span class="vs-gb" :class="{ first: hunkStart(n) && n > 0 }" :style="{ '--who': authorColor.get(l.m.uid), '--heat': heat(l.m.ts) }" :title="handle(l.m) + ' · ' + new Date(l.m.ts).toLocaleString('vi-VN')">
+                  <template v-if="hunkStart(n)"><i class="vs-av">{{ handle(l.m).trim().charAt(0).toUpperCase() }}</i><b>{{ handle(l.m) }}</b><small>{{ ago(l.m.ts) }}</small></template>
                 </span>
                 <span class="ln">{{ n + 1 }}</span>
                 <code><span v-for="(t, k) in l.toks" :key="k" :class="tokClass(t, l.m)">{{ t[1] }}</span></code>
               </div>
               <div v-else class="vs-line vs-msg" :class="{ sel: selId === l.m.id, mine: mine(l.m), deleted: l.m.deleted }" :data-id="l.m.id" @click="pick(l.m)" @dblclick="mine(l.m) ? edit(l.m) : reply(l.m)">
-                <span class="vs-gb" :class="{ first: l.first }" :style="{ '--who': authorColor.get(l.m.uid) }" :title="handle(l.m) + ' · ' + new Date(l.m.ts).toLocaleString('vi-VN')">
-                  <template v-if="l.first"><b>{{ handle(l.m) }}</b><small>{{ fmtTime(l.m.ts) }}</small></template>
+                <span class="vs-gb" :class="{ first: hunkStart(n) && n > 0 }" :style="{ '--who': authorColor.get(l.m.uid), '--heat': heat(l.m.ts) }" :title="handle(l.m) + ' · ' + new Date(l.m.ts).toLocaleString('vi-VN')">
+                  <template v-if="hunkStart(n)"><i class="vs-av">{{ handle(l.m).trim().charAt(0).toUpperCase() }}</i><b>{{ handle(l.m) }}</b><small>{{ ago(l.m.ts) }}</small></template>
                 </span>
                 <span class="ln">{{ n + 1 }}</span>
                 <code>
