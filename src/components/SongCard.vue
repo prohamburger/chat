@@ -62,9 +62,10 @@ const names = (list: { n: string }[]) => list.map((x) => x.n).join(', ');
 
 <template>
   <div class="song-card" :class="{ gold }" data-test="song-card" :data-v="song.v">
+    <span v-if="gold" class="sc-badge" data-test="song-gold">★ Đĩa vàng · 5 sao</span>
     <div class="sc-top">
       <!-- a 5-star song is a gold record: its cover becomes the label, spinning while it plays -->
-      <span v-if="gold" class="sc-disc" :class="{ spin: isNow && music.state.play }" title="Đĩa vàng · 5 sao" data-test="song-gold">
+      <span v-if="gold" class="sc-disc" :class="{ spin: isNow && music.state.play }">
         <img :src="`https://i.ytimg.com/vi/${song.v}/mqdefault.jpg`" alt="" />
       </span>
       <img v-else class="sc-cover" :src="`https://i.ytimg.com/vi/${song.v}/mqdefault.jpg`" alt="" />
@@ -78,7 +79,7 @@ const names = (list: { n: string }[]) => list.map((x) => x.n).join(', ');
       <span v-if="!mine" class="sc-stars" data-test="song-stars" @mouseleave="hover = 0">
         <button v-for="i in 5" :key="i" :class="{ on: i <= shown }" :title="i + ' sao' + (i === myScore ? ' · bấm lại để bỏ' : '')" :aria-label="i + ' sao'" @mouseenter="hover = i" @click="rate(i)">★</button>
       </span>
-      <span v-if="rates.length" class="sc-avg" :title="rates.length + ' lượt: ' + raters" data-test="song-avg">{{ avg.toFixed(1) }} <small>({{ rates.length }})</small></span>
+      <span v-if="rates.length" class="sc-avg" :title="rates.length + ' lượt: ' + raters" data-test="song-avg">★ {{ avg.toFixed(1) }} <small>({{ rates.length }})</small></span>
     </div>
 
     <div class="sc-row sc-vote" :title="voteNote">
