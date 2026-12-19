@@ -113,6 +113,18 @@ const lines = computed<Line[]>(() => {
   });
   return out;
 });
+/** One colour per person in this room, in order of first appearance (no two alike up to 8 people). */
+const BLAME = ['#4fc1ff', '#f5a623', '#89d185', '#c586c0', '#f14c4c', '#4ec9b0', '#dcdcaa', '#ce9178'];
+const authorColor = computed(() => {
+  const map = new Map<string, string>([[identity.uid, BLAME[0]]]);
+  for (const m of msgs.value) if (!map.has(m.uid)) map.set(m.uid, BLAME[map.size % BLAME.length]);
+  return map;
+});
+/** First line of a run of messages by the same person (the blame column names them there). */
+function groupStart(n: number) {
+  const cur = lines.value[n], prev = lines.value[n - 1];
+  return cur.kind === 'msg' && (!prev || prev.kind !== 'msg' || prev.m.uid !== cur.m.uid || cur.m.ts - prev.m.ts > 10 * 60_000);
+}
 const selId = ref<string | null>(null);
 const selMsg = computed(() => msgs.value.find((m) => m.id === selId.value) || null);
 const selLine = computed(() => lines.value.findIndex((l) => l.kind === 'msg' && l.m.id === selId.value) + 1);
@@ -295,10 +307,13 @@ const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.jo
         <div class="vs-crumbs">chat-nhanh › {{ chat.current?.dm ? 'chat-riêng' : 'phòng' }} › {{ chat.current ? fileName(chat.current) : '' }}<template v-if="selMsg"> › dòng {{ selLine }}</template></div>
         <div class="vs-editor-wrap">
           <div ref="editor" class="vs-editor" tabindex="0" data-test="messages" @scroll.passive="onScroll" @keydown="onKey">
-            <div v-if="chat.hasOlder" class="vs-line vs-older"><span class="ln" /><code class="tk-c">{{ chat.loadingOlder ? '// đang tải tin cũ…' : '// cuộn lên để tải tin cũ hơn' }}</code></div>
+            <div v-if="chat.hasOlder" class="vs-line vs-older"><span class="vs-gb" /><span class="ln" /><code class="tk-c">{{ chat.loadingOlder ? '// đang tải tin cũ…' : '// cuộn lên để tải tin cũ hơn' }}</code></div>
             <template v-for="(l, n) in lines" :key="l.kind === 'msg' ? l.m.id : 'd' + n">
-              <div v-if="l.kind === 'day'" class="vs-line"><span class="ln">{{ n + 1 }}</span><code class="tk-c">// ── {{ l.text }} ──</code></div>
+              <div v-if="l.kind === 'day'" class="vs-line"><span class="vs-gb" /><span class="ln">{{ n + 1 }}</span><code class="tk-c">// ── {{ l.text }} ──</code></div>
               <div v-else class="vs-line vs-msg" :class="{ sel: selId === l.m.id, mine: mine(l.m), deleted: l.m.deleted }" :data-id="l.m.id" @click="pick(l.m)" @dblclick="mine(l.m) ? edit(l.m) : reply(l.m)">
+                <span class="vs-gb" :class="{ first: groupStart(n) }" :style="{ '--who': authorColor.get(l.m.uid) }" :title="handle(l.m) + ' · ' + new Date(l.m.ts).toLocaleString('vi-VN')">
+                  <template v-if="groupStart(n)"><b>{{ handle(l.m) }}</b><small>{{ fmtTime(l.m.ts) }}</small></template>
+                </span>
                 <span class="ln">{{ n + 1 }}</span>
                 <code>
                   <span v-if="l.m.re && !l.m.deleted" class="tk-c">/* ↪ {{ l.m.re.name }}: {{ l.m.re.text }} */ </span>
@@ -313,7 +328,7 @@ const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.jo
                   <span v-else-if="l.m.voice" class="vs-inline"><VoicePlayer :voice="l.m.voice" /></span>
                   <span v-else class="tk-s">{{ quote(l.m.text) }}<RichText :text="escaped(l.m.text)" :query="chat.searchQ" />{{ quote(l.m.text) }}</span>
                   <span v-for="(t, k) in shape(l.m, n + 1)[1]" :key="'b' + k" :class="'tk-' + t[0]">{{ t[1] }}</span>
-                  <span class="vs-blame">{{ handle(l.m) }}, {{ fmtTime(l.m.ts) }}{{ l.m.edited && !l.m.deleted ? ' · đã sửa' : '' }}</span>
+                  <span v-if="l.m.edited && !l.m.deleted" class="vs-blame">đã sửa</span>
                   <span v-if="reacts(l.m)" class="vs-reacts">{{ reacts(l.m) }}</span>
                 </code>
                 <span v-if="!l.m.deleted" class="vs-lens" @click.stop>
@@ -325,7 +340,7 @@ const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.jo
                 </span>
               </div>
             </template>
-            <div class="vs-line vs-cursor"><span class="ln">{{ lines.length + 1 }}</span><code><i class="caret" /></code></div>
+            <div class="vs-line vs-cursor"><span class="vs-gb" /><span class="ln">{{ lines.length + 1 }}</span><code><i class="caret" /></code></div>
           </div>
           <div class="vs-minimap" aria-hidden="true"><i v-for="l in lines.slice(-120)" :key="(l.kind === 'msg' ? l.m.id : l.text) + 'mm'" :class="l.kind === 'day' ? 'c' : l.kind === 'msg' && mine(l.m) ? 'mm-me' : ''" :style="{ width: Math.min(100, 12 + (l.kind === 'msg' ? msgPreview(l.m).length : l.text.length)) + '%' }" /></div>
         </div>
