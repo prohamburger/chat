@@ -24,6 +24,7 @@ import LoginDialog from './components/LoginDialog.vue';
 import MessageList from './components/MessageList.vue';
 import NavRail from './components/NavRail.vue';
 import RoomList from './components/RoomList.vue';
+import SheetLayout from './components/SheetLayout.vue';
 import ToastBar from './components/ToastBar.vue';
 import TopBar from './components/TopBar.vue';
 
@@ -180,7 +181,8 @@ watch(() => app.rooms.map((x) => x.r).join(), () => { if (chat.current) app.sync
 </script>
 
 <template>
-  <div class="app" :class="{ 'list-open': app.listOpen, 'info-open': app.infoOpen }">
+  <SheetLayout v-if="app.skin === 'sheet'" @open="openRoom" @create="createRoom" @remove="removeRoom" @rename="renameRoom" @rename-me="renameMe" @invite="copyInvite()" />
+  <div v-else class="app" :class="{ 'list-open': app.listOpen, 'info-open': app.infoOpen }">
     <TopBar @rename="renameMe" />
     <div class="shell">
       <NavRail />
@@ -196,11 +198,11 @@ watch(() => app.rooms.map((x) => x.r).join(), () => { if (chat.current) app.sync
       <InfoPanel v-if="chat.current" @rename="renameRoom" @invite="copyInvite()" @remove="chat.current && removeRoom(chat.current)" @open="openRoom" />
       <div class="scrim" @click="app.toggleInfo(false)" />
     </div>
-    <LoginDialog />
-    <KeysDialog />
-    <AccountDialog />
-    <AppDialog />
-    <ToastBar />
-    <LightBox />
   </div>
+  <LoginDialog />
+  <KeysDialog />
+  <AccountDialog />
+  <AppDialog />
+  <ToastBar />
+  <LightBox />
 </template>

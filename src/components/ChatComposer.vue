@@ -128,7 +128,7 @@ async function stopRec(send: boolean) {
 onBeforeUnmount(() => { stopRec(false); clearPending(); });
 
 function onBlur() { setTimeout(() => chat.sendTyping(false), 0); }
-defineExpose({ focus: () => box.value?.focus() });
+defineExpose({ focus: () => box.value?.focus(), pick, startRec, toggleEmoji: () => { pickerOpen.value = !pickerOpen.value; }, send });
 </script>
 
 <template>

@@ -25,7 +25,7 @@ test('choosing a skin; special skins put every message on the left', async ({ br
   };
   expect(await left()).toBe(false); // basic: left/right chat
 
-  for (const id of ['code', 'sheet', 'jira']) {
+  for (const id of ['code', 'jira']) {
     await an.click('[data-test=skin]');
     await an.click(`[data-skin-id=${id}]`);
     await expect(an.locator('html')).toHaveAttribute('data-skin', id);
@@ -35,7 +35,28 @@ test('choosing a skin; special skins put every message on the left', async ({ br
   }
   await an.reload();
   await expect(an.locator('html')).toHaveAttribute('data-skin', 'jira'); // remembered
+
+  // Spreadsheet: its own layout. Formula bar = input, one message per row, ribbon acts on the selected row.
   await an.click('[data-test=skin]');
-  await an.click('[data-skin-id=basic]');
+  await an.click('[data-skin-id=sheet]');
+  await expect(an.locator('.xl')).toBeVisible();
+  await an.fill('.xl [data-test=input]', 'gửi từ thanh công thức');
+  await an.press('.xl [data-test=input]', 'Enter');
+  const row = an.locator('.xl-msg', { hasText: 'gửi từ thanh công thức' });
+  await expect(row).toBeVisible();
+  await expect(binh.locator('.msg', { hasText: 'gửi từ thanh công thức' })).toBeVisible();
+  const binhRow = an.locator('.xl-msg', { hasText: 'em chuẩn bị slide' });
+  await binhRow.locator('td.content').click();
+  await expect(an.locator('[data-test=namebox]')).toHaveText(/^D\d+$/);
+  await an.click('.xl-reacts button >> nth=0');
+  await expect(binhRow).toContainText('1');
+  await binh.locator('[data-test=input]').pressSequentially('đang gõ');
+  await expect(an.locator('.xl-status [data-test=typing-line]')).toContainText('Binh đang soạn tin');
+  if (process.env.SKIN_SHOTS) await an.screenshot({ path: `${process.env.SKIN_SHOTS}/sheet.png` });
+  await an.click('[data-test=xl-file]');
+  await expect(an.locator('[data-test=backstage]')).toBeVisible();
+  if (process.env.SKIN_SHOTS) await an.screenshot({ path: `${process.env.SKIN_SHOTS}/sheet-file.png` });
+  await an.click('[data-test=bs-basic]');
   await expect(an.locator('html')).toHaveAttribute('data-skin', 'basic');
+  await expect(an.locator('.xl')).toHaveCount(0);
 });
