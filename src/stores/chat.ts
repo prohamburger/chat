@@ -21,6 +21,7 @@ import { createServerBus, type EventMeta, type ServerBus } from '@/services/serv
 import { compressImage, imgGet, imgPut } from '@/services/images';
 import { fileObjectUrl, uploadFile } from '@/services/files';
 import type { Recording } from '@/services/recorder';
+import { useAccountStore } from './account';
 import { useAppStore } from './app';
 
 export const isViewing = () => document.visibilityState === 'visible' && document.hasFocus();
@@ -29,6 +30,7 @@ interface Upload { id: string; name: string; progress: number }
 
 export const useChatStore = defineStore('chat', () => {
   const app = useAppStore();
+  const account = useAccountStore();
 
   const current = ref<Room | null>(null);
   const messages = ref<Message[]>([]);
@@ -89,7 +91,10 @@ export const useChatStore = defineStore('chat', () => {
   function sayBye() { bus.value?.close(); }
 
   function helloPayload() {
-    return { uid: identity.uid, name: app.myName, room: current.value?.name, roomRenamedAt: current.value?.renamedAt || 0 };
+    const av = identity.account ? account.user?.avatarV || 0 : 0;
+    // A direct chat is named after the other person on each side: never share its name.
+    const dm = !!current.value?.dm;
+    return { uid: identity.uid, name: app.myName, av, room: dm ? undefined : current.value?.name, roomRenamedAt: dm ? 0 : current.value?.renamedAt || 0 };
   }
 
   /* ============================ entering a room ============================ */
@@ -165,10 +170,11 @@ export const useChatStore = defineStore('chat', () => {
       for (const [c, p] of peers) if (p.uid === uid && c !== cid) forgetPeer(c);
       const isNew = !peers.has(cid);
       peers.set(cid, { uid, name: clean(h.name, 40) || 'Ẩn danh' });
+      account.noteAvatar(uid, h.av);
       // Answer a newcomer once, directly, so they see who is here.
       if (isNew && !h.ack) b.send('hello', { ...helloPayload(), ack: 1 }, { to: cid });
       const at = Number(h.roomRenamedAt) || 0;
-      if (h.room && at > (current.value?.renamedAt || 0)) current.value = app.upsertRoom({ r, name: clean(h.room, 40), renamedAt: at });
+      if (h.room && !current.value?.dm && at > (current.value?.renamedAt || 0)) current.value = app.upsertRoom({ r, name: clean(h.room, 40), renamedAt: at });
     }
 
     function onTyping(on: boolean, cid: string | null) {
@@ -236,7 +242,7 @@ export const useChatStore = defineStore('chat', () => {
     function onRename(d: unknown, live: boolean) {
       const x = d as Record<string, unknown>;
       const at = Number(x?.at) || 0;
-      if (!x?.name || at <= (current.value?.renamedAt || 0)) return;
+      if (!x?.name || current.value?.dm || at <= (current.value?.renamedAt || 0)) return;
       current.value = app.upsertRoom({ r, name: clean(x.name, 40), renamedAt: at });
       if (live) app.toast('Phòng được đổi tên thành "' + current.value.name + '"');
     }
@@ -395,6 +401,7 @@ export const useChatStore = defineStore('chat', () => {
   async function rename(name: string) {
     if (!current.value || !name || name === current.value.name) return;
     const at = Date.now();
+    if (current.value.dm) { current.value = app.upsertRoom({ r: current.value.r, name }); return; } // my own label only
     current.value = app.upsertRoom({ r: current.value.r, name, renamedAt: at });
     await bus.value?.send('rname', { name, at }, { keep: true });
   }

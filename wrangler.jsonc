@@ -9,12 +9,17 @@
     "bindings": [{ "name": "ROOMS", "class_name": "ChatRoom" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChatRoom"] }],
+  // Accounts, friends and room lists (phase 2). Schema: migrations/*.sql
+  // npx wrangler d1 migrations apply DB --remote
+  "d1_databases": [{ "binding": "DB", "database_name": "chat-nhanh", "database_id": "9398df0c-1c41-4335-93a1-8bc3732f0ea4" }],
   "vars": {
     // Extra origins allowed to open room sockets, comma-separated (the worker's own host is always allowed).
     "ALLOWED_ORIGINS": "",
     // Web Push (VAPID). The private key is a secret: npx wrangler secret put VAPID_PRIVATE_KEY
     "VAPID_PUBLIC_KEY": "BCzwHyP-EExCcrR9v-ubzE3ud5heMYMeOWN14ZvA-pEmCkBEWgtj3wN0Re6pv8m4TK6CLU-KfeLLQN9ZCiLXoEw",
-    "VAPID_SUBJECT": "https://chat-nhanh.bacuong1107.workers.dev"
+    "VAPID_SUBJECT": "https://chat-nhanh.bacuong1107.workers.dev",
+    // Google sign-in: the OAuth client ID (public). Empty = sign-in hidden.
+    "GOOGLE_CLIENT_ID": ""
   },
   "observability": { "enabled": true }
 }

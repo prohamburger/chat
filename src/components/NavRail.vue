@@ -1,17 +1,23 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useAccountStore } from '@/stores/account';
 import { useAppStore } from '@/stores/app';
 import Icon from './Icon.vue';
 
 const app = useAppStore();
+const account = useAccountStore();
+function show(v: 'chats' | 'friends') { app.view = v; app.listOpen = true; }
 const total = computed(() => Object.values(app.unread).reduce((a, b) => a + b, 0));
 const dark = computed(() => app.theme === 'dark' || (app.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches));
 </script>
 
 <template>
   <nav class="rail" aria-label="Điều hướng">
-    <button class="rail-btn active" title="Tin nhắn" @click="app.listOpen = true">
+    <button class="rail-btn" :class="{ active: app.view === 'chats' }" title="Tin nhắn" data-test="nav-chats" @click="show('chats')">
       <Icon name="chat" /><span v-if="total" class="dot-badge" />
+    </button>
+    <button class="rail-btn" :class="{ active: app.view === 'friends' }" title="Bạn bè" data-test="nav-friends" @click="show('friends')">
+      <Icon name="people" /><span v-if="account.incoming.length" class="dot-badge" />
     </button>
     <button class="rail-btn" :class="{ active: app.infoOpen }" title="Thông tin phòng" @click="app.toggleInfo()"><Icon name="info" /></button>
     <div class="rail-sep" />

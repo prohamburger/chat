@@ -7,6 +7,7 @@ import { useAppStore } from '@/stores/app';
 import { useChatStore } from '@/stores/chat';
 import type { Room } from '@/types';
 import Avatar from './Avatar.vue';
+import ColTabs from './ColTabs.vue';
 import Icon from './Icon.vue';
 
 const app = useAppStore();
@@ -38,13 +39,14 @@ const typingHere = computed(() => chat.typingNames.length ? chat.typingNames[0] 
 
 <template>
   <aside class="rooms-col" :class="{ open: app.listOpen }">
+    <ColTabs />
     <div class="rooms-head">
       <h2>Tin nhắn</h2>
       <button class="round-add" title="Tạo phòng mới" aria-label="Tạo phòng mới" data-test="new-room" @click="emit('create')"><Icon name="plus" /></button>
     </div>
     <ul class="room-list">
       <li v-for="it in items" :key="it.room.r" class="room" :class="{ active: it.isCurrent, unread: it.unread > 0 }" :data-room="it.room.r" @click="emit('open', it.room)">
-        <Avatar :name="it.room.name" :size="46" :initials="2" />
+        <Avatar :name="it.room.name" :uid="it.room.dm ? 'u_' + it.room.dm : undefined" :size="46" :initials="2" />
         <div class="room-main">
           <div class="room-top">
             <span class="room-name">{{ it.room.name }}</span>

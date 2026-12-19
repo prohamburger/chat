@@ -17,18 +17,20 @@ Mục tiêu: bạn bè dùng hằng ngày thấy "đủ xài", không thua Messe
 - ✅ **PWA**: cài ra màn hình chính, có icon, chạy như app
 - ✅ **Thông báo đẩy** (Web Push). Nội dung được giải mã ngay trên máy, máy chủ không đọc được
 
-## Giai đoạn 2: Tài khoản và đa thiết bị ⬜
+## Giai đoạn 2: Tài khoản và đa thiết bị ✅
 
-Hiện danh tính gắn với từng trình duyệt và mất khi đổi máy. Đây là giới hạn lớn nhất của app.
+- ✅ **Tài khoản**: đăng nhập Google, lưu ở **D1**. Vẫn dùng được không cần tài khoản như trước
+- ✅ **Đồng bộ nhiều thiết bị**: danh sách phòng nằm trong tài khoản. Thiết bị mới được thiết bị cũ duyệt (đối chiếu mã 6 số), hoặc mở bằng **mã khôi phục**
+- ✅ **Hồ sơ**: tên, ảnh đại diện (lưu trong D1, ảnh nhỏ 192px), danh sách thiết bị đang đăng nhập, đăng xuất từ xa
+- ✅ **Chat riêng 1–1**: bấm vào một người bạn để mở phòng riêng
+- ✅ **Bạn bè**: kết bạn bằng email, thêm bạn vào phòng không cần gửi link
+- ✅ **Quản trị phòng**: chủ phòng (người tạo, hoặc nhận quyền nếu phòng chưa có chủ), mời người ra khỏi phòng, đổi link mời
+- ⏭ **Phòng có mật khẩu**: bỏ. Link mời đã chứa khoá bí mật nên đã đóng vai trò mật khẩu, và "đổi link mời" thay cho việc đổi mật khẩu
 
-- ⬜ **Tài khoản**: đăng nhập Google hoặc mã gửi qua email, lưu ở **D1**
-- ⬜ **Đồng bộ nhiều thiết bị**: điện thoại và máy tính cùng tài khoản, cùng danh sách phòng
-- ⬜ **Hồ sơ**: ảnh đại diện (R2), tên, trạng thái
-- ⬜ **Chat riêng 1–1**: bấm vào một người để mở phòng riêng
-- ⬜ **Danh bạ / bạn bè**, thay cho việc phải gửi link mời
-- ⬜ **Quản trị phòng**: chủ phòng, đuổi người, phòng có mật khẩu, đổi link mời cũ
-
-Phần khó nhất: **giữ mã hoá đầu-cuối khi có tài khoản**. Khoá phòng phải được chuyển an toàn sang thiết bị mới. Cần thiết kế kỹ trước khi làm.
+Giữ **mã hoá đầu-cuối khi có tài khoản**: máy chủ không có khoá nào để đọc tin nhắn hay danh sách phòng.
+- Mỗi tài khoản có một **khoá tài khoản** chỉ nằm trên thiết bị. Danh sách phòng được khoá bằng nó trước khi gửi lên D1.
+- Mỗi người có một cặp khoá ECDH. Lời mời vào phòng được khoá cho đúng người nhận.
+- Mời người ra = chuyển phòng sang khoá mới (link mới). Người ở lại nhận khoá mới qua lời mời đã khoá; người bị mời ra và người chỉ có link cũ ở lại phòng cũ. Lịch sử cũ ở lại phòng cũ.
 
 ## Giai đoạn 3: Tính năng nâng cao (tuỳ chọn) ⬜
 

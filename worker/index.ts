@@ -13,10 +13,13 @@
  *   GET  /api/room/<topic>                   WebSocket (protocol in worker/room.ts)
  *   PUT  /api/room/<topic>/file/<id>?own=…   upload an encrypted file
  *   GET  /api/room/<topic>/file/<id>         download it
+ *   /api/config, /api/auth/*, /api/me …       accounts, friends, room lists (worker/api.ts, D1)
  */
+import { handleApi, type ApiEnv } from './api';
+
 export { ChatRoom } from './room';
 
-export interface Env {
+export interface Env extends ApiEnv {
   ROOMS: DurableObjectNamespace;
   ALLOWED_ORIGINS?: string;
   VAPID_PUBLIC_KEY?: string;
@@ -36,7 +39,7 @@ export default {
         : Response.json({ key: null });
     }
     const m = url.pathname.match(ROOM_PATH);
-    if (!m) return new Response('Not found', { status: 404 });
+    if (!m) return url.pathname.startsWith('/api/') && !url.pathname.startsWith('/api/room/') ? handleApi(req, url, env) : new Response('Not found', { status: 404 });
     const isFile = !!m[2];
     if (!isFile && req.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
       return new Response('Expected WebSocket', { status: 426 });

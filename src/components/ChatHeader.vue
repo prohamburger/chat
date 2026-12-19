@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useAccountStore } from '@/stores/account';
 import { useAppStore } from '@/stores/app';
 import { useChatStore } from '@/stores/chat';
 import Avatar from './Avatar.vue';
 import Icon from './Icon.vue';
 
 const app = useAppStore();
+const account = useAccountStore();
 const chat = useChatStore();
 const emit = defineEmits<{ invite: []; rename: [] }>();
 
@@ -26,8 +28,8 @@ const sub = computed(() => {
       </h1>
       <div class="head-sub">
         <div v-if="chat.people.length" class="stack">
-          <Avatar :name="app.myName" :size="26" />
-          <Avatar v-for="p in chat.people.slice(0, 4)" :key="p.uid" :name="p.name" :size="26" />
+          <Avatar :name="app.myName" :uid="account.myUid" :size="26" />
+          <Avatar v-for="p in chat.people.slice(0, 4)" :key="p.uid" :name="p.name" :uid="p.uid" :size="26" />
         </div>
         <span class="status" :class="chat.status" data-test="status"><i class="status-dot" />{{ sub }}</span>
         <span class="sep" />

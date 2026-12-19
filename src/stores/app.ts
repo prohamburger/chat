@@ -137,6 +137,7 @@ export const useAppStore = defineStore('app', () => {
 
   /* ---- layout and theme ---- */
   const listOpen = ref(true); // mobile: show the room list instead of the chat
+  const view = ref<'chats' | 'friends'>('chats'); // what the left column shows
   const infoOpen = ref(localStorage.getItem('cn_info') !== '0' && matchMedia('(min-width: 1200px)').matches);
   function toggleInfo(v = !infoOpen.value) { infoOpen.value = v; localStorage.setItem('cn_info', v ? '1' : '0'); }
   const theme = ref<Theme>((localStorage.getItem('cn_theme') as Theme) || 'auto');
@@ -199,7 +200,7 @@ export const useAppStore = defineStore('app', () => {
     rooms, unread, lastMsg, reloadFromStorage, upsertRoom, removeRoom, setUnread, notePreview, previewOf, persistRooms,
     syncBackground, unsubscribeRoom,
     toastText, toast, dialog, ask, closeDialog, lightbox,
-    listOpen, infoOpen, toggleInfo, theme, setTheme,
+    listOpen, view, infoOpen, toggleInfo, theme, setTheme,
     canInstall, install,
     pushOn, initPush, togglePush, pushSubscription,
   };

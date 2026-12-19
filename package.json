@@ -5,16 +5,19 @@
   "description": "Chat nhóm mã hoá đầu-cuối chạy trên trình duyệt, server chuyển tin trên Cloudflare Workers + Durable Objects.",
   "type": "module",
   "scripts": {
-    "dev": "npm run build && concurrently -k -n web,api -c blue,magenta \"vite\" \"wrangler dev --port 8787\"",
+    "dev": "npm run build && npm run db:local && concurrently -k -n web,api -c blue,magenta \"vite\" \"wrangler dev --port 8787\"",
     "build": "vite build && vite build -c vite.sw.config.ts",
     "typecheck": "vue-tsc -b",
-    "preview": "npm run build && wrangler dev --port 8787",
+    "preview": "npm run build && npm run db:local && wrangler dev --port 8787",
     "deploy": "npm run build && wrangler deploy",
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "check": "npm run lint && npm run typecheck && npm test && npm run build"
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "preview:test": "npm run build && npm run db:local && wrangler dev --port 8787 --var DEV_LOGIN:1",
+    "db:local": "wrangler d1 migrations apply DB --local",
+    "db:remote": "wrangler d1 migrations apply DB --remote"
   },
   "engines": {
     "node": ">=20.19"

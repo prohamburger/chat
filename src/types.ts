@@ -33,6 +33,8 @@ export interface Room {
   name: string;
   t?: number; // last opened
   renamedAt?: number;
+  /** Direct chat: the other person's user id. */
+  dm?: string;
 }
 
 export interface Peer { uid: string; name: string }

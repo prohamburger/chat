@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAccountStore } from '@/stores/account';
 import { useAppStore } from '@/stores/app';
 import { useChatStore } from '@/stores/chat';
 import Avatar from './Avatar.vue';
@@ -6,7 +7,13 @@ import Icon from './Icon.vue';
 
 const app = useAppStore();
 const chat = useChatStore();
+const account = useAccountStore();
 const emit = defineEmits<{ rename: [] }>();
+
+function onMe() {
+  if (account.user) account.accountOpen = true;
+  else emit('rename');
+}
 </script>
 
 <template>
@@ -25,8 +32,9 @@ const emit = defineEmits<{ rename: [] }>();
       <button class="icon-btn" :class="{ on: app.pushOn }" :title="app.pushOn ? 'Tắt thông báo' : 'Bật thông báo tin nhắn mới'" aria-label="Thông báo" data-test="push" @click="app.togglePush(chat.bus)">
         <Icon :name="app.pushOn ? 'bell' : 'bellOff'" />
       </button>
-      <button class="me" title="Đổi tên hiển thị" data-test="me" @click="emit('rename')">
-        <Avatar :name="app.myName" :size="36" />
+      <button v-if="!account.user" class="btn sm login-btn" data-test="login" @click="account.loginOpen = 'login'"><Icon name="person" :size="18" /><span>Đăng nhập</span></button>
+      <button class="me" :title="account.user ? 'Tài khoản' : 'Đổi tên hiển thị'" data-test="me" @click="onMe">
+        <Avatar :name="app.myName" :uid="account.myUid" :size="36" />
         <span class="me-name">{{ app.myName }}</span>
       </button>
     </div>

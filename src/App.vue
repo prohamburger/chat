@@ -5,14 +5,19 @@ import { randId } from '@/lib/text';
 import { setFaviconBadge } from '@/services/favicon';
 import { identity, initIdentity } from '@/services/identity';
 import { registerServiceWorker, shareRoomsWithWorker } from '@/services/push';
+import { useAccountStore } from '@/stores/account';
 import { useAppStore } from '@/stores/app';
 import { isViewing, useChatStore } from '@/stores/chat';
 import type { Room } from '@/types';
+import AccountDialog from './components/AccountDialog.vue';
 import AppDialog from './components/AppDialog.vue';
 import ChatComposer from './components/ChatComposer.vue';
 import ChatHeader from './components/ChatHeader.vue';
+import FriendsPanel from './components/FriendsPanel.vue';
 import InfoPanel from './components/InfoPanel.vue';
+import KeysDialog from './components/KeysDialog.vue';
 import LightBox from './components/LightBox.vue';
+import LoginDialog from './components/LoginDialog.vue';
 import MessageList from './components/MessageList.vue';
 import NavRail from './components/NavRail.vue';
 import RoomList from './components/RoomList.vue';
@@ -21,6 +26,7 @@ import TopBar from './components/TopBar.vue';
 
 const app = useAppStore();
 const chat = useChatStore();
+const account = useAccountStore();
 const dragging = ref(false);
 
 /* ---- rooms ---- */
@@ -31,7 +37,9 @@ function openRoom(room: Pick<Room, 'r' | 'k'> & { name?: string }) {
 async function createRoom() {
   const name = await app.ask({ title: 'Tạo phòng mới', placeholder: 'Tên phòng', ok: 'Tạo phòng', value: '' });
   if (name === null) return;
-  openRoom({ r: randId(10), k: randId(16), name: name || undefined });
+  const r = randId(10);
+  account.markCreated(r); // signed in: I own it
+  openRoom({ r, k: randId(16), name: name || undefined });
   copyInvite(true);
 }
 async function removeRoom(room: Room) {
@@ -97,15 +105,24 @@ watchEffect(() => {
 watch(() => app.rooms, (r) => shareRoomsWithWorker(r), { deep: true });
 
 onMounted(async () => {
-  initIdentity(() => { if (chat.current) chat.enterRoom(chat.current.r, chat.current.k); });
-  if (!app.myName) {
-    const name = await app.ask({ title: 'Chào bạn 👋', text: 'Nhập tên hiển thị để mọi người biết bạn là ai.', placeholder: 'Tên của bạn', ok: 'Vào chat', cancellable: false });
-    app.setMyName(name || 'Khách ' + identity.uid.slice(0, 4));
+  const reenter = () => { if (chat.current) chat.enterRoom(chat.current.r, chat.current.k); };
+  initIdentity(reenter);
+  // Signed in: become the account's identity and bring its rooms before opening one.
+  account.setIdentityChangeHandler(reenter);
+  account.setMovedHandler((from, to) => { if (chat.current?.r === from) openRoom(to); });
+  await account.init();
+  const flash = sessionStorage.getItem('cn_flash');
+  if (flash) { sessionStorage.removeItem('cn_flash'); app.toast(flash); }
+  if (!app.myName && !account.user) {
+    // First visit: sign in with Google, or go on as a guest with just a name.
+    account.loginOpen = 'welcome';
+    await new Promise<void>((done) => { const stop = watch(() => account.loginOpen, (v) => { if (!v) { stop(); done(); } }); });
+    if (!app.myName) app.setMyName('Khách ' + identity.uid.slice(0, 4));
   }
   if (!fromHash()) {
     const last = [...app.rooms].sort((a, b) => (b.t || 0) - (a.t || 0))[0];
     if (last) openRoom(last);
-    else openRoom({ r: randId(10), k: randId(16), name: undefined });
+    else { const r = randId(10); account.markCreated(r); openRoom({ r, k: randId(16), name: undefined }); }
   }
   addEventListener('hashchange', fromHash);
   addEventListener('storage', (e) => { if (e.key === 'cn_rooms' || e.key === 'cn_unread') app.reloadFromStorage(); });
@@ -130,7 +147,8 @@ watch(() => app.rooms.map((x) => x.r).join(), () => { if (chat.current) app.sync
     <TopBar @rename="renameMe" />
     <div class="shell">
       <NavRail />
-      <RoomList @open="openRoom" @create="createRoom" @remove="removeRoom" />
+      <RoomList v-if="app.view === 'chats'" @open="openRoom" @create="createRoom" @remove="removeRoom" />
+      <FriendsPanel v-else @open="openRoom" />
       <main v-if="chat.current" class="chat" :class="{ dragging }" @dragenter.prevent="onDragEnter" @dragover.prevent @dragleave="onDragLeave" @drop.prevent="onDrop">
         <ChatHeader @invite="copyInvite()" @rename="renameRoom" />
         <MessageList />
@@ -138,9 +156,12 @@ watch(() => app.rooms.map((x) => x.r).join(), () => { if (chat.current) app.sync
         <div class="drop-hint">Thả ảnh hoặc tệp vào đây để gửi</div>
       </main>
       <main v-else class="chat empty-chat"><p>Chọn một phòng hoặc tạo phòng mới</p></main>
-      <InfoPanel v-if="chat.current" @rename="renameRoom" @invite="copyInvite()" @remove="chat.current && removeRoom(chat.current)" />
+      <InfoPanel v-if="chat.current" @rename="renameRoom" @invite="copyInvite()" @remove="chat.current && removeRoom(chat.current)" @open="openRoom" />
       <div class="scrim" @click="app.toggleInfo(false)" />
     </div>
+    <LoginDialog />
+    <KeysDialog />
+    <AccountDialog />
     <AppDialog />
     <ToastBar />
     <LightBox />

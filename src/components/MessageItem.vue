@@ -65,7 +65,7 @@ function who(list: { n: string }[]) { return list.map((x) => x.n).join(', '); }
     <div class="msg-body">
       <div v-if="first" class="msg-meta"><span class="msg-name">{{ mine ? 'Bạn' : m.name }}</span><span class="msg-time">{{ fmtTime(m.ts) }}</span></div>
       <div class="bubble-row">
-        <div class="msg-avatar"><Avatar v-if="first" :name="mine ? app.myName : m.name" :size="40" /></div>
+        <div class="msg-avatar"><Avatar v-if="first" :name="mine ? app.myName : m.name" :uid="m.uid" :size="40" /></div>
         <div class="bubble" :class="{ bare, jumbo, media: !!m.img && !m.deleted }" @click="onTap">
           <button v-if="m.re && !m.deleted" class="quote" @click.stop="emit('jump', m.re.id)">
             <b>{{ m.re.name }}</b><span>{{ m.re.text }}</span>
@@ -96,7 +96,7 @@ function who(list: { n: string }[]) { return list.map((x) => x.n).join(', '); }
       </div>
       <div v-if="seenBy.length || status" class="seen-row">
         <span v-if="status && !seenBy.length" class="sent-state">{{ status === 'sending' ? 'Đang gửi…' : 'Đã gửi' }}</span>
-        <span v-for="s in seenBy.slice(0, 6)" :key="s.uid" class="seen-av" :title="s.name + ' đã xem'"><Avatar :name="s.name" :size="16" /></span>
+        <span v-for="s in seenBy.slice(0, 6)" :key="s.uid" class="seen-av" :title="s.name + ' đã xem'"><Avatar :name="s.name" :uid="s.uid" :size="16" /></span>
         <span v-if="seenBy.length > 6" class="seen-more">+{{ seenBy.length - 6 }}</span>
       </div>
     </div>

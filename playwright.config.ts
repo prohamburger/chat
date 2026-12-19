@@ -15,5 +15,5 @@ export default defineConfig({
   },
   webServer: process.env.BASE_URL
     ? undefined
-    : { command: 'npm run preview', url: 'http://localhost:8787/api/health', reuseExistingServer: true, timeout: 120_000 },
+    : { command: 'npm run preview:test', url: 'http://localhost:8787/api/health', reuseExistingServer: true, timeout: 120_000 },
 });

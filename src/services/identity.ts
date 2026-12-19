@@ -8,7 +8,17 @@
 import { randId } from '@/lib/text';
 import { hex, sha256 } from '@/lib/crypto';
 
-export const identity = { uid: '', secret: '', device: '' };
+export const identity = { uid: '', secret: '', device: '', account: false };
+
+/**
+ * Signed in with the account key available: every device of the account is the
+ * same person ("u_" + user id) and can recall its messages (secret from the key).
+ */
+export async function useAccountIdentity(userId: string, accountKey: string) {
+  identity.uid = 'u_' + userId;
+  identity.secret = hex(await sha256('chat-nhanh-recall|' + accountKey));
+  identity.account = true;
+}
 
 export function initIdentity(onUidChange: () => void) {
   identity.uid = sessionStorage.getItem('cn_uid') || '';
@@ -23,6 +33,7 @@ export function initIdentity(onUidChange: () => void) {
   const chan = new BroadcastChannel('cn_uid');
   const born = Date.now() + Math.random();
   chan.onmessage = (e) => {
+    if (identity.account) return; // an account is one person in every tab
     const d = e.data || {};
     if (d.uid !== identity.uid) return;
     if (d.q) chan.postMessage({ uid: identity.uid, born });
