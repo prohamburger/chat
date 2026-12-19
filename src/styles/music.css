@@ -118,9 +118,9 @@
 
 /* a 5-star song: plain bright yellow card */
 /* …a gold record on a ticket: scalloped bottom edge like a torn stub, dashed tear line */
-.song-card.gold { padding: 12px 12px 18px; border: 2px solid #fbbc04; border-bottom: 0; border-radius: 14px 14px 0 0; color: #202124; background: #fef7e0;
-  -webkit-mask: radial-gradient(circle at 7px 100%, #0000 5px, #000 5.5px) 0 0 / 14px 100% repeat-x;
-  mask: radial-gradient(circle at 7px 100%, #0000 5px, #000 5.5px) 0 0 / 14px 100% repeat-x; }
+.song-card.gold { padding: 18px 12px; border: 0; border-radius: 0; color: #202124; background: #fef7e0;
+  -webkit-mask: radial-gradient(circle at 7px 0, #0000 5px, #000 5.5px) top / 14px 51% repeat-x, radial-gradient(circle at 7px 100%, #0000 5px, #000 5.5px) bottom / 14px 51% repeat-x;
+  mask: radial-gradient(circle at 7px 0, #0000 5px, #000 5.5px) top / 14px 51% repeat-x, radial-gradient(circle at 7px 100%, #0000 5px, #000 5.5px) bottom / 14px 51% repeat-x; }
 .song-card.gold .sc-top { padding-bottom: 10px; border-bottom: 2px dashed #fbbc04; }
 .sc-disc { position: relative; flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
   background: repeating-radial-gradient(circle, #202124 0 2px, #3c4043 2px 3px); box-shadow: 0 0 0 2px #fbbc04; }
@@ -137,7 +137,7 @@
 .song-card.gold .sc-title:hover { color: #000; }
 .sc-badge { align-self: flex-start; padding: 2px 10px; border-radius: 10px; background: #fbbc04; color: #202124; font-size: 11px; font-weight: 700; letter-spacing: .03em; }
 .bubble:has(> .song-card.gold) { background: none; box-shadow: none; padding: 0; border: 0; }
-.vs-inline .song-card.gold { border-color: #fbbc04; background: #fef7e0; color: #202124; }
+.vs-inline .song-card.gold { border: 0; background: #fef7e0; color: #202124; }
 /* stars in place of emoji reactions on a song card's tools */
 .tool.star, .em.star { font-size: 18px; color: #b8b8b8; }
 .tool.star.on, .em.star.on, .tool.star:hover, .em.star:hover { color: #f5b301; }
