@@ -3,7 +3,9 @@ import { expect, test } from '@playwright/test';
 
 test('every skin shows the room music in its own way', async ({ browser }) => {
   const hash = `#r=e2emusic${Date.now()}&k=k${Math.random().toString(36).slice(2)}`;
-  const page = await (await browser.newContext({ viewport: { width: 1280, height: 760 } })).newPage();
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 760 } });
+  if (!process.env.SKIN_SHOTS) await ctx.route(/^https:\/\/(www\.youtube\.com|i\.ytimg\.com)\//, (r) => r.abort()); // see chat.spec
+  const page = await ctx.newPage();
   await page.addInitScript(() => localStorage.setItem('cn_name', 'An'));
   await page.goto('./' + hash);
   await expect(page.locator('[data-test=status]')).toBeVisible({ timeout: 15_000 });

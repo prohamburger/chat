@@ -80,7 +80,7 @@ async function create() {
   const t = now.value;
   if (!el || !t || player) return;
   let YT: YTNamespace;
-  try { YT = await loadApi(); } catch { app.toast('Không tải được trình phát YouTube'); music.stop(); return; }
+  try { YT = await loadApi(); } catch { app.toast('Không tải được trình phát YouTube, kiểm tra mạng rồi bấm Nghe cùng lại'); return; }
   if (!show.value || player) return;
   const div = document.createElement('div');
   el.replaceChildren(div);
@@ -91,10 +91,10 @@ async function create() {
     events: {
       onReady: () => { ready = true; player?.setVolume(music.volume); sync(); },
       onStateChange: (e: { data: number }) => { if (e.data === 0 && now.value) music.ended(now.value.id); },
+      // A failure here may be only mine (network, browser, region): tell me, never skip for the room.
       onError: (e: { data: number }) => {
         if (!now.value) return;
-        app.toast(e.data === 101 || e.data === 150 ? 'Bài này không cho phát ngoài YouTube, chuyển bài tiếp' : 'Không phát được bài này, chuyển bài tiếp');
-        music.ended(now.value.id);
+        app.toast(e.data === 101 || e.data === 150 ? 'Bài này không cho phát ngoài YouTube ở máy bạn. Chủ phòng hoặc người chọn bài có thể chuyển bài.' : 'Máy bạn không phát được bài này.');
       },
     },
   });

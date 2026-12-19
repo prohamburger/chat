@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 
 async function join(browser: Browser, name: string, hash: string): Promise<Page> {
   const ctx = await browser.newContext({ permissions: ['microphone'] });
+  // No YouTube in tests (CI machines often may not play it); screenshots runs keep it.
+  if (!process.env.SKIN_SHOTS) await ctx.route(/^https:\/\/(www\.youtube\.com|i\.ytimg\.com)\//, (r) => r.abort());
   const page = await ctx.newPage();
   await page.addInitScript((n) => localStorage.setItem('cn_name', n), name);
   await page.goto('./' + hash);
