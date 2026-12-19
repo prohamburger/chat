@@ -26,6 +26,13 @@ export interface AskOptions {
 }
 
 type Theme = 'light' | 'dark' | 'auto';
+export type Skin = 'basic' | 'code' | 'sheet' | 'jira';
+export const SKINS: { id: Skin; name: string; colors: [string, string] }[] = [
+  { id: 'basic', name: 'Cơ bản', colors: ['#f8fafd', '#0b57d0'] },
+  { id: 'code', name: 'Code (tối)', colors: ['#1e1e1e', '#0078d4'] },
+  { id: 'sheet', name: 'Bảng tính', colors: ['#ffffff', '#107c41'] },
+  { id: 'jira', name: 'Dự án', colors: ['#f7f8f9', '#0c66e4'] },
+];
 
 interface BeforeInstallPromptEvent extends Event { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> }
 
@@ -148,6 +155,14 @@ export const useAppStore = defineStore('app', () => {
     document.documentElement.dataset.theme = t;
   }
   document.documentElement.dataset.theme = theme.value;
+  /** Whole look on top of light/dark: basic (default), code editor, spreadsheet, project tracker. */
+  const skin = ref<Skin>(SKINS.some((s) => s.id === localStorage.getItem('cn_skin')) ? (localStorage.getItem('cn_skin') as Skin) : 'basic');
+  function setSkin(s: Skin) {
+    skin.value = s;
+    localStorage.setItem('cn_skin', s);
+    document.documentElement.dataset.skin = s;
+  }
+  document.documentElement.dataset.skin = skin.value;
 
   /* ---- install (PWA) ---- */
   const installEvent = shallowRef<BeforeInstallPromptEvent | null>(null);
@@ -201,7 +216,7 @@ export const useAppStore = defineStore('app', () => {
     rooms, unread, lastMsg, reloadFromStorage, upsertRoom, removeRoom, setUnread, notePreview, previewOf, persistRooms,
     syncBackground, unsubscribeRoom,
     toastText, toast, dialog, ask, closeDialog, lightbox,
-    listOpen, view, infoOpen, toggleInfo, theme, setTheme,
+    listOpen, view, infoOpen, toggleInfo, theme, setTheme, skin, setSkin,
     canInstall, install,
     pushOn, initPush, togglePush, pushSubscription,
   };

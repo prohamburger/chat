@@ -3,6 +3,7 @@ import { createPinia } from 'pinia';
 import App from './App.vue';
 import { installRipple } from './services/ripple';
 import './styles/app.css';
+import './styles/skins.css';
 
 createApp(App).use(createPinia()).mount('#app');
 installRipple();
