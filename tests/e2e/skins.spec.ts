@@ -25,19 +25,40 @@ test('choosing a skin; special skins put every message on the left', async ({ br
   };
   expect(await left()).toBe(false); // basic: left/right chat
 
-  for (const id of ['jira']) {
-    await an.click('[data-test=skin]');
-    await an.click(`[data-skin-id=${id}]`);
-    await expect(an.locator('html')).toHaveAttribute('data-skin', id);
-    await an.mouse.move(0, 0);
-    expect(await left()).toBe(true);
-    if (process.env.SKIN_SHOTS) await an.screenshot({ path: `${process.env.SKIN_SHOTS}/${id}.png` });
-  }
+  // Project tracker: rooms are issues, messages are comments, the comment box is the input.
+  await an.click('[data-test=skin]');
+  await an.click('[data-skin-id=jira]');
+  await expect(an.locator('.pj')).toBeVisible();
+  const slide = an.locator('.pj-comment', { hasText: 'em chuẩn bị slide' });
+  await expect(slide).toBeVisible();
+  await an.fill('.pj [data-test=input]', 'gửi từ ô bình luận');
+  await an.press('.pj [data-test=input]', 'Enter');
+  await expect(an.locator('.pj-comment', { hasText: 'gửi từ ô bình luận' })).toBeInViewport();
+  await expect(binh.locator('.msg', { hasText: 'gửi từ ô bình luận' })).toBeVisible();
+  await slide.locator('[data-test=pj-reply]').click();
+  await expect(an.locator('.pj .compose-bar')).toContainText('Trả lời Binh');
+  await an.press('.pj [data-test=input]', 'Escape');
+  await an.locator('.pj-quick button').first().click();
+  await expect(an.locator('.pj [data-test=input]')).toHaveValue('Ok, mình nắm rồi 👍');
+  await an.fill('.pj [data-test=input]', '');
+  await binh.locator('[data-test=input]').pressSequentially('đang gõ');
+  await expect(an.locator('.pj-typing')).toContainText('Binh is typing');
+  await binh.fill('[data-test=input]', '');
+  await binh.locator('[data-test=input]').blur();
+  if (process.env.SKIN_SHOTS) await an.screenshot({ path: `${process.env.SKIN_SHOTS}/jira.png` });
+  await an.click('[data-menu=Filters]');
+  if (process.env.SKIN_SHOTS) await an.screenshot({ path: `${process.env.SKIN_SHOTS}/jira-menu.png` });
+  await an.click('[data-test=pj-settings]');
+  await expect(an.locator('.pj-info')).toBeVisible();
+  if (process.env.SKIN_SHOTS) await an.screenshot({ path: `${process.env.SKIN_SHOTS}/jira-settings.png` });
+  await an.click('[data-menu=Filters]');
+  await an.click('[data-item=Unread]');
+  await expect(an.locator('.pj-issue')).toHaveCount(0);
   await an.reload();
   await expect(an.locator('html')).toHaveAttribute('data-skin', 'jira'); // remembered
 
   // Spreadsheet: its own layout. Formula bar = input, one message per row, ribbon acts on the selected row.
-  await an.click('[data-test=skin]');
+  await an.click('[data-menu=Apps]');
   await an.click('[data-skin-id=sheet]');
   await expect(an.locator('.xl')).toBeVisible();
   await an.fill('.xl [data-test=input]', 'gửi từ thanh công thức');

@@ -128,7 +128,9 @@ async function stopRec(send: boolean) {
 onBeforeUnmount(() => { stopRec(false); clearPending(); });
 
 function onBlur() { setTimeout(() => chat.sendTyping(false), 0); }
-defineExpose({ focus: () => box.value?.focus(), pick, startRec, toggleEmoji: () => { pickerOpen.value = !pickerOpen.value; }, send });
+/** Put a ready-made phrase in the box (quick replies), keeping the caret at its end. */
+function insert(t: string) { text.value = t; box.value?.focus(); }
+defineExpose({ focus: () => box.value?.focus(), pick, startRec, toggleEmoji: () => { pickerOpen.value = !pickerOpen.value; }, send, insert });
 </script>
 
 <template>

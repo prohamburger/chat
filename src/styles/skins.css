@@ -91,20 +91,7 @@
   --r: 6px;
   color-scheme: light;
 }
-:root[data-skin='jira'] .topbar { height: 56px; border-bottom: 1px solid #dcdfe4; }
-:root[data-skin='jira'] .rail { background: #fafbfc; }
-:root[data-skin='jira'] .rail-btn { border-radius: 4px; }
-:root[data-skin='jira'] .rail-btn.active { background: #e9f2ff; color: #0c66e4; }
-:root[data-skin='jira'] .rooms-col { background: #fafbfc; }
-:root[data-skin='jira'] .room { border-radius: 4px; }
-:root[data-skin='jira'] .chat,
-:root[data-skin='jira'] .info { margin: 0; border-radius: 0; }
-:root[data-skin='jira'] .chat-head { min-height: 60px; }
-:root[data-skin='jira'] .composer { border-radius: 4px; box-shadow: none; border: 2px solid #dcdfe4; }
-:root[data-skin='jira'] .composer:focus-within { border-color: #388bff; }
-:root[data-skin='jira'] .send { border-radius: 4px; }
-:root[data-skin='jira'] .msg-body { max-width: 820px; }
-:root[data-skin='jira'] .msg.mine .bubble { box-shadow: inset 3px 0 0 #0c66e4; }
+/* The project skin has its own layout (ProjectLayout.vue, project.css); only its colours live here. */
 
 /* ---------- picker ---------- */
 .skin-wrap { position: relative; }
