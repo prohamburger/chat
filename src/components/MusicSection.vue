@@ -82,6 +82,13 @@ async function add(v: VideoInfo) {
 }
 function start() { open.value = true; setTimeout(() => box.value?.focus()); }
 const ytSearch = computed(() => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q.value.trim()));
+/** YouTube player error codes, for people. */
+function errorText(code: number) {
+  if (code === 101 || code === 150) return 'Chủ video không cho phát bài này ngoài YouTube.';
+  if (code === 100) return 'Video không còn tồn tại hoặc đã để riêng tư.';
+  if (code === 152 || code === 153) return 'YouTube từ chối trình phát trên trang này (lỗi ' + code + ').';
+  return 'Máy bạn không phát được bài này (lỗi ' + code + '), có thể do mạng hoặc trình duyệt.';
+}
 const thumb = (v: string) => `https://i.ytimg.com/vi/${v}/default.jpg`;
 </script>
 
@@ -104,7 +111,13 @@ const thumb = (v: string) => `https://i.ytimg.com/vi/${v}/default.jpg`;
       </div>
       <button v-if="music.canControl" class="icon-btn sm" :title="music.state.play ? 'Tạm dừng' : 'Phát tiếp'" @click="music.toggle()"><Icon :name="music.state.play ? 'pause' : 'play'" :size="18" /></button>
       <button v-if="music.canControl" class="icon-btn sm" title="Bài tiếp theo" @click="music.skip()"><Icon name="skip" :size="18" /></button>
+      <button v-if="music.canRemove(music.state.now)" class="icon-btn sm" title="Xoá bài đang phát (phát bài tiếp theo)" data-test="music-remove-now" @click="music.remove(music.state.now.id)"><Icon name="close" :size="18" /></button>
     </div>
+    <p v-if="music.errorHere" class="music-error" data-test="music-error">
+      <span>⚠ {{ errorText(music.errorHere.code) }}</span>
+      <button class="link-btn" @click="music.playError = null">Thử lại</button>
+      <button v-if="music.canControl" class="link-btn" data-test="music-error-skip" @click="music.skip()">Bỏ qua bài này</button>
+    </p>
     <div v-if="music.state.now" class="music-listen-row">
       <button class="btn sm music-listen" :class="{ on: music.listening }" data-test="music-listen" @click="music.listening = !music.listening">
         {{ music.listening ? 'Đang nghe · Tắt' : 'Nghe cùng mọi người' }}

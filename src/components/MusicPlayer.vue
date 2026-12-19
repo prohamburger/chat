@@ -91,10 +91,18 @@ async function create() {
     events: {
       onReady: () => { ready = true; player?.setVolume(music.volume); sync(); },
       onStateChange: (e: { data: number }) => { if (e.data === 0 && now.value) music.ended(now.value.id); },
-      // A failure here may be only mine (network, browser, region): tell me, never skip for the room.
       onError: (e: { data: number }) => {
-        if (!now.value) return;
-        app.toast(e.data === 101 || e.data === 150 ? 'Bài này không cho phát ngoài YouTube ở máy bạn. Chủ phòng hoặc người chọn bài có thể chuyển bài.' : 'Máy bạn không phát được bài này.');
+        const t = now.value;
+        if (!t || music.playError?.id === t.id) return;
+        music.playError = { id: t.id, code: e.data };
+        // 100: gone or private; 101/150: its owner forbids playing it outside YouTube. Those are the
+        // video's own problem: the owner's or the chooser's device moves the room on. Any other
+        // failure may be only mine (network, browser): never skip for the room because of it.
+        const videoFault = e.data === 100 || e.data === 101 || e.data === 150;
+        if (videoFault && here.value && music.canControl) {
+          app.toast('Bài "' + t.t + '" không phát được ngoài YouTube, chuyển bài tiếp');
+          music.ended(t.id);
+        }
       },
     },
   });
@@ -103,6 +111,7 @@ async function create() {
 }
 function destroy() {
   clearInterval(timer);
+  music.blocked = false;
   try { player?.destroy(); } catch {}
   player = null; ready = false; loadedId = '';
 }
@@ -112,16 +121,21 @@ function sync() {
   const p = player, t = now.value, s = ps.value;
   if (!p || !ready || !t) return;
   const want = pos();
-  if (loadedId !== t.id) { loadedId = t.id; music.duration = 0; p.loadVideoById({ videoId: t.v, startSeconds: want }); if (!s.play) setTimeout(() => p.pauseVideo(), 800); return; }
+  if (loadedId !== t.id) { loadedId = t.id; music.duration = 0; music.playError = null; stuck = 0; p.loadVideoById({ videoId: t.v, startSeconds: want }); if (!s.play) setTimeout(() => p.pauseVideo(), 800); return; }
+  if (music.playError?.id === t.id) return; // it failed here: don't keep retrying it every 2 s
   const st = p.getPlayerState(); // 1 playing, 2 paused, 3 buffering, 0 ended, 5 cued, -1 unstarted
   const d = p.getDuration();
   if (d > 0 && Math.abs(music.duration - d) > 1) music.duration = d;
+  if (d > 0 && (!t.d || Math.abs(t.d - d) >= 2)) music.setLength(t.id, d);
   if (s.play && d > 0 && want > d + 3) return void music.ended(t.id); // it ended while nobody was listening
   const off = Math.abs(p.getCurrentTime() - want);
   if (s.play) {
+    // Still not playing after being asked: the browser wants a click first (autoplay policy).
+    if (st === 1 || st === 3) { stuck = 0; music.blocked = false; } else if (st !== 0 && ++stuck >= 2) music.blocked = true;
     if (st !== 1 && st !== 3 && st !== 0) p.playVideo();
     if (off > 2 && st !== 3) p.seekTo(want, true);
   } else {
+    stuck = 0; music.blocked = false;
     if (st === 1 || st === 3) p.pauseVideo();
     if (off > 1) p.seekTo(want, true);
   }
@@ -130,6 +144,15 @@ function sync() {
 watch(show, (v) => { if (v) setTimeout(create); else destroy(); }, { immediate: true });
 watch(() => [now.value?.id, ps.value.play, ps.value.pos, ps.value.at], () => sync());
 watch(() => music.volume, (v) => { if (ready) player?.setVolume(v); });
+// A click anywhere on the page lets the browser start the song: try then.
+let stuck = 0;
+function unblock() { if (music.blocked && ready && player) { player.seekTo(pos(), true); player.playVideo(); } }
+watch(() => music.kick, unblock);
+window.addEventListener('pointerdown', unblock, true);
+window.addEventListener('keydown', unblock, true);
+onUnmounted(() => { window.removeEventListener('pointerdown', unblock, true); window.removeEventListener('keydown', unblock, true); });
+// "Thử lại" clears the error: load the song again.
+watch(() => music.playError, (e, before) => { if (!e && before) { loadedId = ''; sync(); } });
 onUnmounted(destroy);
 
 const style = computed(() => {

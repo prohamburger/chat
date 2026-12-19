@@ -20,9 +20,13 @@ const L = props.variant === 'sheet' ? VI : EN;
 const now = computed(() => music.state.now);
 const other = computed(() => (!now.value && !music.playIsHere ? music.playing.now : null)); // music I hear from another room
 const at = ref(0);
-const tick = setInterval(() => { at.value = music.position(); }, 500);
+const dur = computed(() => (music.listening && music.duration) || now.value?.d || 0);
+const tick = setInterval(() => {
+  const p = music.position();
+  at.value = dur.value > 0 ? Math.min(p, dur.value) : p;
+  if (now.value?.d && music.state.play && p > now.value.d + 5) music.expire(now.value.id);
+}, 500);
 onUnmounted(() => clearInterval(tick));
-const dur = computed(() => (music.listening ? music.duration : 0));
 const pct = computed(() => (dur.value > 0 ? Math.min(100, (at.value / dur.value) * 100) : 0));
 const fmt = (s: number) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 function jump(d: number) {
@@ -47,6 +51,7 @@ function seekAt(e: MouseEvent) {
       <span v-if="variant !== 'code'" class="mm-by">{{ L.by }} {{ now.n }}<template v-if="music.state.q.length"> · {{ music.state.q.length }} {{ L.queued }}</template></span>
       <div v-if="variant === 'jira'" class="mm-prog" :class="{ seek: music.canControl && dur > 0 }" @click="seekAt"><i :style="{ width: pct + '%' }" /></div>
     </div>
+    <button v-if="music.blocked && music.listening" class="np-kick" title="Trình duyệt chặn tự phát nhạc: bấm để phát" @click="music.kick++">▶</button>
     <span class="mm-time">{{ fmt(at) }}<template v-if="dur > 0"> / {{ fmt(dur) }}</template></span>
     <span class="mm-ctl">
       <template v-if="music.canControl">

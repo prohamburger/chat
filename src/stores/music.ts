@@ -23,7 +23,7 @@ import { useAppStore } from './app';
 import { useChatStore } from './chat';
 
 /** `src`: the song card (message id) it came from, so a "listen again" vote queues it once. */
-export interface Track { id: string; v: string; t: string; c: string; by: string; n: string; src?: string }
+export interface Track { id: string; v: string; t: string; c: string; by: string; n: string; src?: string; /** length in seconds, once a player learned it */ d?: number }
 export interface MusicState {
   q: Track[];
   now: Track | null;
@@ -42,7 +42,8 @@ function track(x: unknown): Track | null {
   const o = x as Partial<Track> | null;
   if (!o || typeof o.v !== 'string' || !VIDEO_ID.test(o.v)) return null;
   const src = clean(o.src, 40);
-  return { id: clean(o.id, 16) || randId(8), v: o.v, t: clean(o.t, 200) || 'YouTube', c: clean(o.c, 100), by: clean(o.by, 40), n: clean(o.n, 40) || 'Ẩn danh', ...(src ? { src } : {}) };
+  const d = Math.round(Number(o.d) || 0);
+  return { id: clean(o.id, 16) || randId(8), v: o.v, t: clean(o.t, 200) || 'YouTube', c: clean(o.c, 100), by: clean(o.by, 40), n: clean(o.n, 40) || 'Ẩn danh', ...(src ? { src } : {}), ...(d > 0 && d < 86400 ? { d } : {}) };
 }
 export function sanitizeMusic(x: unknown): MusicState {
   const o = x as Partial<MusicState> | null;
@@ -112,6 +113,14 @@ export const useMusicStore = defineStore('music', () => {
   });
   /** Stop playing music on this device, whichever room it came from. */
   function stop() { app.musicRoom = ''; }
+  /** The song (track id) the player here could not play, and YouTube's error code. */
+  const playError = ref<{ id: string; code: number } | null>(null);
+  /** The browser would not start the song without a click here (autoplay policy). */
+  const blocked = ref(false);
+  /** Bumped by a click that should start the player (a user gesture). */
+  const kick = ref(0);
+  /** The error, if it concerns the open room's song. */
+  const errorHere = computed(() => (playError.value && playError.value.id === state.value.now?.id ? playError.value : null));
   /** Length of the song playing, once the player here knows it (0: unknown). */
   const duration = ref(0);
   /** The place in the room info ("Nghe nhạc chung") where the video shows; none: it plays hidden. */
@@ -217,10 +226,22 @@ export const useMusicStore = defineStore('music', () => {
   function skip() {
     return update((s) => (s.now ? startNext(s) : null));
   }
+  /** Share the song's length, so every device can show it and notice when it is over. */
+  function setLength(id: string, d: number) {
+    return update((s) => {
+      if (s.now?.id !== id || (s.now.d && Math.abs(s.now.d - d) < 2)) return null;
+      s.now.d = Math.round(d);
+      return s;
+    }, true);
+  }
+  /** The open room's song is past its end (nobody's player said so): move on. */
+  function expire(id: string) {
+    return update((s) => (s.now?.id === id && s.play && s.now.d && position(s) > s.now.d + 3 ? startNext(s) : null));
+  }
   /** The song `id` finished (or cannot play) here: move on, once, whoever notices first. */
   function ended(id: string) {
     return update((s) => (s.now?.id === id ? startNext(s) : null), true);
   }
 
-  return { state, ver, listening, stop, playing, playIsHere, playRoomName, duration, slot, volume, setVolume, ownerUid, isOwner, canRemove, canControl, canBump, position, add, again, queued, remove, bump, toggle, seek, skip, ended };
+  return { state, ver, listening, stop, playError, errorHere, blocked, kick, setLength, expire, playing, playIsHere, playRoomName, duration, slot, volume, setVolume, ownerUid, isOwner, canRemove, canControl, canBump, position, add, again, queued, remove, bump, toggle, seek, skip, ended };
 });
