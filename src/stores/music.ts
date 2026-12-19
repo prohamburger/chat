@@ -73,11 +73,42 @@ export const useMusicStore = defineStore('music', () => {
   const app = useAppStore();
   const account = useAccountStore();
 
+  /** The open room's music. */
   const state = computed(() => sanitizeMusic(chat.music?.value));
   const ver = computed(() => chat.music?.ver || 0);
-  /** I chose to hear it in this room (browsers only start sound after a click). */
-  const listening = ref(false);
-  watch(() => chat.current?.r, () => { listening.value = false; duration.value = 0; }); // a new room: ask again
+
+  /*
+   * What this device plays: one room's music at a time (app.musicRoom), the room where I last
+   * chose "Nghe cùng". It keeps playing while I chat elsewhere: that room is then followed in
+   * the background (app.musicBg) and its queue still moves on when a song ends.
+   */
+  const playIsHere = computed(() => !!app.musicRoom && chat.current?.r === app.musicRoom);
+  const playRaw = computed(() => (playIsHere.value && chat.music ? chat.music : app.musicBg[app.musicRoom] || null));
+  const playing = computed(() => (app.musicRoom ? sanitizeMusic(playRaw.value?.value) : { ...EMPTY }));
+  const playRoomName = computed(() => app.rooms.find((x) => x.r === app.musicRoom)?.name || '');
+  // Remember the open room's latest music, to keep playing it without a gap after leaving.
+  watch(() => chat.music, (m) => {
+    const r = app.musicRoom;
+    if (m && playIsHere.value && m.ver >= (app.musicBg[r]?.ver || 0)) app.musicBg[r] = m;
+  });
+  watch(() => app.musicRoom, () => app.syncBackground());
+  watch(() => app.rooms.map((x) => x.r).join(), () => { if (app.musicRoom && !app.rooms.some((x) => x.r === app.musicRoom)) app.musicRoom = ''; });
+
+  /** I listen to the open room's music (browsers only start sound after a click). */
+  const listening = computed({
+    get: () => playIsHere.value,
+    set: (v: boolean) => {
+      const r = chat.current?.r;
+      if (!r) return;
+      if (v) {
+        if (app.musicRoom && app.musicRoom !== r && playing.value.now) app.toast('Đã chuyển sang nghe nhạc của phòng này');
+        if (chat.music) app.musicBg[r] = chat.music;
+        app.musicRoom = r;
+      } else if (app.musicRoom === r) app.musicRoom = '';
+    },
+  });
+  /** Stop playing music on this device, whichever room it came from. */
+  function stop() { app.musicRoom = ''; }
   /** Length of the song playing, once the player here knows it (0: unknown). */
   const duration = ref(0);
   /** Where the video frame sits: under the header's music bar, or in a screen corner. */
@@ -104,17 +135,23 @@ export const useMusicStore = defineStore('music', () => {
     return s.play ? s.pos + Math.max(0, serverNow() - s.at) / 1000 : s.pos;
   }
 
-  /** Apply `change` to the latest state and store it; retries when someone else wrote first. */
-  async function update(change: (s: MusicState) => MusicState | null): Promise<boolean> {
-    const bus = chat.bus;
+  /**
+   * Apply `change` to the latest state and store it; retries when someone else wrote first.
+   * `inPlaying`: the room whose music plays here (maybe in the background), not the open one.
+   */
+  async function update(change: (s: MusicState) => MusicState | null, inPlaying = false): Promise<boolean> {
+    const bg = inPlaying && !playIsHere.value;
+    const bus = bg ? app.bgBus(app.musicRoom) : chat.bus;
     if (!bus) return false;
+    const latest = () => (bg ? app.musicBg[app.musicRoom] : chat.music) || null;
     for (let i = 0; i < 6; i++) {
-      const next = change(structuredClone(sanitizeMusic(chat.music?.value)));
+      const cur = latest();
+      const next = change(structuredClone(sanitizeMusic(cur?.value)));
       if (!next) return false;
-      if (await bus.musicSet(ver.value, next)) return true;
+      if (await bus.musicSet(cur?.ver || 0, next)) return true;
       if (!bus.connected()) break;
     }
-    app.toast('Không cập nhật được hàng đợi nhạc, thử lại nhé');
+    if (!bg) app.toast('Không cập nhật được hàng đợi nhạc, thử lại nhé');
     return false;
   }
   const startNext = (s: MusicState): MusicState => {
@@ -163,8 +200,8 @@ export const useMusicStore = defineStore('music', () => {
   }
   /** The song `id` finished (or cannot play) here: move on, once, whoever notices first. */
   function ended(id: string) {
-    return update((s) => (s.now?.id === id ? startNext(s) : null));
+    return update((s) => (s.now?.id === id ? startNext(s) : null), true);
   }
 
-  return { state, ver, listening, duration, dock, setDock, anchor, volume, setVolume, ownerUid, isOwner, canRemove, canControl, canBump, position, add, remove, bump, toggle, seek, skip, ended };
+  return { state, ver, listening, stop, playing, playIsHere, playRoomName, duration, dock, setDock, anchor, volume, setVolume, ownerUid, isOwner, canRemove, canControl, canBump, position, add, remove, bump, toggle, seek, skip, ended };
 });

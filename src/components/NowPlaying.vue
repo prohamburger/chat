@@ -19,7 +19,7 @@ const now = computed(() => music.state.now);
 const at = ref(0);
 const tick = setInterval(() => { at.value = music.position(); }, 500);
 onUnmounted(() => clearInterval(tick));
-const dur = computed(() => music.duration);
+const dur = computed(() => (music.listening ? music.duration : 0)); // known only for the song playing here
 const pct = computed(() => (dur.value > 0 ? Math.min(100, (at.value / dur.value) * 100) : 0));
 const fmt = (s: number) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 function jump(d: number) {

@@ -20,6 +20,7 @@ import FriendsPanel from './components/FriendsPanel.vue';
 import InfoPanel from './components/InfoPanel.vue';
 import KeysDialog from './components/KeysDialog.vue';
 import LightBox from './components/LightBox.vue';
+import MusicBackdrop from './components/MusicBackdrop.vue';
 import MusicPlayer from './components/MusicPlayer.vue';
 import LoginDialog from './components/LoginDialog.vue';
 import MessageList from './components/MessageList.vue';
@@ -194,6 +195,7 @@ watch(() => app.rooms.map((x) => x.r).join(), () => { if (chat.current) app.sync
       <RoomList v-if="app.view === 'chats'" @open="openRoom" @create="createRoom" @remove="removeRoom" />
       <FriendsPanel v-else @open="openRoom" />
       <main v-if="chat.current" class="chat" :class="{ dragging }" @dragenter.prevent="onDragEnter" @dragover.prevent @dragleave="onDragLeave" @drop.prevent="onDrop">
+        <MusicBackdrop />
         <ChatHeader @invite="copyInvite()" @rename="renameRoom" />
         <MessageList />
         <ChatComposer />

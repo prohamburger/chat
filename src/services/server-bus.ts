@@ -243,7 +243,7 @@ export function createServerBus(r: string, k: string, h: BusHandlers, opts: BusO
      * changed it first (the newer state has then already arrived through onMusic).
      */
     async musicSet(ver: number, value: unknown): Promise<boolean> {
-      if (closed || listen || !synced) return false;
+      if (closed || !synced) return false; // listen-only sockets too: music playing from a room in the background
       const ref = randId(8);
       const done = new Promise<boolean>((res) => {
         musicAcks.set(ref, res);

@@ -4,7 +4,7 @@
  * keep unread badges and previews of the rooms that are not open up to date.
  */
 import { defineStore } from 'pinia';
-import { computed, reactive, ref, shallowRef } from 'vue';
+import { computed, reactive, ref, shallowReactive, shallowRef } from 'vue';
 import { BG_ROOMS_MAX } from '@/config';
 import { sanitizeMsg } from '@/lib/message';
 import type { Message, Room } from '@/types';
@@ -92,20 +92,32 @@ export const useAppStore = defineStore('app', () => {
   const bgBuses = new Map<string, ServerBus>();
   /** Rooms (listened to in the background) whose shared music is playing now. */
   const musicOn = reactive<Record<string, boolean>>({});
+  /** Their music state as last received, for the room whose music I keep playing elsewhere. */
+  const musicBg = shallowReactive<Record<string, { ver: number; value: unknown }>>({});
+  /** The room whose music I listen to: always followed in the background, whatever its rank. */
+  const musicRoom = ref('');
+  const bgBus = (r: string) => bgBuses.get(r) || null;
   let currentRoom = '';
   let pushSub: PushSubscriptionJSON | null = null;
 
-  function syncBackground(current: string) {
+  function syncBackground(current = currentRoom) {
     currentRoom = current;
     // Listen to the most recently active rooms (by last message or opening), not just the first ones stored.
     const active = (x: Room) => Math.max(previewOf(x.r)?.ts || 0, x.t || 0, x.c || 0);
-    const want = new Map(rooms.value.filter((x) => x.k && x.r !== current).sort((a, b) => active(b) - active(a)).slice(0, BG_ROOMS_MAX).map((x) => [x.r, x]));
+    const others = rooms.value.filter((x) => x.k && x.r !== current);
+    const want = new Map(others.sort((a, b) => active(b) - active(a)).slice(0, BG_ROOMS_MAX).map((x) => [x.r, x]));
+    const kept = others.find((x) => x.r === musicRoom.value);
+    if (kept) want.set(kept.r, kept);
     for (const [r, b] of bgBuses) if (!want.has(r)) { b.close(); bgBuses.delete(r); if (r !== current) delete musicOn[r]; }
     for (const [r, x] of want) {
       if (bgBuses.has(r)) continue;
       const bus = createServerBus(r, x.k, {
         onEvent: (t, d) => onBackground(r, t, d),
-        onMusic: (v) => { const s = sanitizeMusic(v); musicOn[r] = !!s.now && s.play; },
+        onMusic: (v, ver) => {
+          const s = sanitizeMusic(v);
+          musicOn[r] = !!s.now && s.play;
+          if (ver >= (musicBg[r]?.ver || 0)) musicBg[r] = { ver, value: v };
+        },
       }, { listen: true, after: null });
       if (pushSub) bus.setPush(pushSub);
       bgBuses.set(r, bus);
@@ -222,7 +234,7 @@ export const useAppStore = defineStore('app', () => {
   return {
     myName, setMyName,
     rooms, unread, lastMsg, reloadFromStorage, upsertRoom, removeRoom, setUnread, notePreview, previewOf, persistRooms,
-    syncBackground, unsubscribeRoom, musicOn,
+    syncBackground, unsubscribeRoom, musicOn, musicBg, musicRoom, bgBus,
     toastText, toast, dialog, ask, closeDialog, lightbox,
     listOpen, view, infoOpen, toggleInfo, theme, setTheme, skin, setSkin,
     canInstall, install,

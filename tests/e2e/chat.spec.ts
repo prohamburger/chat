@@ -292,6 +292,7 @@ test('listening together: a shared YouTube queue, first come first played', asyn
   await expect(an.locator(`[data-room] [data-test=music-notes]`)).toHaveCount(0);
   await an.click('[data-test=np-toggle]');
   await expect(an.locator(`.room.active [data-test=music-notes]`)).toBeVisible();
+  await expect(an.locator('[data-test=music-bg]').last()).toHaveCSS('pointer-events', 'none'); // the cover behind the messages
   // Binh moves to another room: the music room, now in the background, still shows its notes.
   await binh.click('[data-test=new-room]');
   await binh.fill('.dlg input', 'Phòng khác');
@@ -299,6 +300,9 @@ test('listening together: a shared YouTube queue, first come first played', asyn
   await expect(binh.locator('[data-test=room-name]')).toHaveText('Phòng khác');
   await expect(binh.locator('.room:not(.active) [data-test=music-notes]')).toBeVisible({ timeout: 15_000 });
   await expect(binh.locator('.room.active [data-test=music-notes]')).toHaveCount(0);
+  // Binh was listening: the music goes on while he chats elsewhere, and follows the room's queue.
+  await expect(binh.locator('[data-test=music-elsewhere]')).toContainText('Nhạc của Phòng E2EM');
+  await expect(binh.locator('[data-test=music-player]')).toHaveAttribute('data-v', second);
   if (process.env.SKIN_SHOTS) {
     await an.click('[data-test=info]'); // close the info: show the frame docked under the bar
     await an.waitForTimeout(1500);
@@ -309,4 +313,10 @@ test('listening together: a shared YouTube queue, first come first played', asyn
   // Someone joining later gets the same state.
   const chi = await join(browser, 'Chi', hash);
   await expect(chi.locator('[data-test=now-playing]')).toHaveAttribute('data-v', second, { timeout: 15_000 });
+
+  // The queue is empty: skipping stops the music for everybody, Binh's too, though he is elsewhere.
+  await an.click('[data-test=np-skip]');
+  await expect(binh.locator('[data-test=music-player]')).toHaveCount(0);
+  await expect(binh.locator('[data-test=music-notes]')).toHaveCount(0);
+  await expect(chi.locator('[data-test=now-playing]')).toHaveCount(0);
 });

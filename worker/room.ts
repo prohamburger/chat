@@ -286,7 +286,8 @@ export class ChatRoom extends DurableObject<Env> {
       }
       case 'mset': {
         // Shared music queue: one encrypted state, replaced only if the writer saw the latest version.
-        if (me.listen || typeof m.e !== 'string' || m.e.length > MAX_MUSIC || !Number.isInteger(m.ver)) return;
+        // Listeners may write too: someone playing this room's music while chatting elsewhere moves it on.
+        if (typeof m.e !== 'string' || m.e.length > MAX_MUSIC || !Number.isInteger(m.ver)) return;
         const ref = typeof m.ref === 'string' ? m.ref.slice(0, 20) : undefined;
         const cur = this.music();
         if ((cur?.ver || 0) !== m.ver) {
