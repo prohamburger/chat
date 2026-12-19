@@ -1,0 +1,77 @@
+/* Message list: bubbles, quotes, reactions, stickers, photos. */
+.divider { display: flex; align-items: center; gap: 12px; margin: 16px 20px 8px; color: var(--muted); font-size: 12px; font-weight: 500; }
+.divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+.msg { display: flex; gap: 12px; padding: 2px 20px; position: relative; }
+.msg.first { margin-top: 10px; }
+.msg:hover { background: var(--bg2); }
+.msg .gutter { width: 32px; flex: none; }
+.msg .gutter .time-mini { display: none; font-size: 10px; color: var(--muted); padding-top: 3px; text-align: right; }
+.msg:not(.first):hover .gutter .time-mini { display: block; }
+.msg .content { min-width: 0; flex: 1; }
+.msg .meta { display: flex; align-items: baseline; gap: 8px; margin-bottom: 2px; }
+.msg .meta .who { font-weight: 500; font-size: 14px; }
+.msg .meta .when { font-size: 12px; color: var(--muted); }
+.msg .text.jumbo { background: none !important; font-size: 44px; line-height: 52px; padding: 0 4px; box-shadow: none; }
+.msg .text { white-space: pre-wrap; word-wrap: break-word; overflow-wrap: anywhere; line-height: 20px; }
+.msg .text a { color: var(--accent); }
+/* Bubbles: others on the left, mine on the right. */
+.msg:hover { background: none; }
+.msg .content { display: flex; flex-direction: column; align-items: flex-start; }
+.msg .text {
+  background: var(--bg3); color: var(--fg); padding: 8px 12px; border-radius: 18px;
+  max-width: min(75%, 640px); width: fit-content;
+}
+.msg.first .text { border-top-left-radius: 6px; }
+.msg.mine { flex-direction: row-reverse; }
+.msg.mine .gutter { display: none; }
+.msg.mine .content { align-items: flex-end; }
+.msg.mine .meta .who { display: none; }
+.msg.mine .text { background: var(--mine-bg); color: var(--mine-fg); border-top-left-radius: 18px; }
+.msg.mine.first .text { border-top-right-radius: 6px; }
+.msg.mine .text a { color: inherit; text-decoration: underline; }
+.msg.mine .reacts { justify-content: flex-end; }
+.msg.mine .tools { right: auto; left: 20px; }
+.msg mark { background: #fde293; color: #1f1f1f; border-radius: 2px; }
+
+.reacts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.chip {
+  height: 24px; padding: 0 8px; border-radius: 12px; background: var(--chip); border: 1px solid transparent;
+  font-size: 13px; display: inline-flex; align-items: center; gap: 4px;
+}
+.chip:hover { border-color: var(--line); }
+.chip.on { background: var(--accent-soft); color: var(--accent-fg); border-color: var(--accent); }
+
+.tools {
+  position: absolute; right: 20px; top: -16px; display: none; background: var(--bg); border-radius: 18px;
+  box-shadow: var(--shadow); padding: 2px; z-index: 2;
+}
+.msg:hover .tools { display: flex; }
+.tools button { width: 32px; height: 32px; border-radius: 50%; font-size: 16px; display: grid; place-items: center; color: var(--fg2); }
+.tools button:hover { background: var(--hover); }
+.tools button svg { width: 18px; height: 18px; fill: currentColor; }
+
+.typing { height: 20px; padding: 0 24px; font-size: 12px; color: var(--muted); flex: none; }
+
+.quote {
+  max-width: min(75%, 640px); margin-bottom: 2px; padding: 4px 10px; border-left: 3px solid var(--line);
+  background: var(--bg2); border-radius: 8px; cursor: pointer; text-align: left; display: block;
+}
+.quote:hover { border-left-color: var(--accent); }
+.quote .q-who { font-size: 12px; font-weight: 500; color: var(--fg2); }
+.quote .q-text { max-width: 100%; }
+.msg.flash .text { animation: flash 1.2s ease; }
+@keyframes flash { 0%, 40% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+/* Stickers and images inside messages: no bubble */
+.msg .sticker { width: 128px; height: 128px; display: block; animation: pop .35s ease-out; }
+@keyframes pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
+.msg .photo {
+  border-radius: 14px; overflow: hidden; background: var(--bg3); cursor: zoom-in; position: relative;
+  max-width: min(75%, 320px); display: block; border: 1px solid var(--line);
+}
+.msg .photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.msg .photo .loading {
+  position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; color: var(--muted); text-align: center; padding: 8px;
+}
+.msg .text:empty { display: none; }

@@ -1,0 +1,67 @@
+/* Theme tokens, reset and shared primitives (icon buttons, avatars). */
+:root {
+  --bg: #ffffff;
+  --bg2: #f6f8fc;
+  --bg3: #e9eef6;
+  --fg: #1f1f1f;
+  --fg2: #444746;
+  --muted: #5e5e5e;
+  --accent: #0b57d0;
+  --accent-soft: #d3e3fd;
+  --accent-fg: #041e49;
+  --line: #e1e3e1;
+  --shadow: 0 1px 2px rgba(60,64,67,.15), 0 1px 3px 1px rgba(60,64,67,.08);
+  --hover: rgba(68,71,70,.08);
+  --chip: #f0f4f9;
+  --danger: #b3261e;
+  --mine-bg: #0b57d0;
+  --mine-fg: #ffffff;
+  --badge: #d93025;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1f1f1f;
+    --bg2: #131314;
+    --bg3: #282a2c;
+    --fg: #e3e3e3;
+    --fg2: #c4c7c5;
+    --muted: #a8aaa9;
+    --accent: #a8c7fa;
+    --accent-soft: #004a77;
+    --accent-fg: #c2e7ff;
+    --line: #3c4043;
+    --shadow: 0 1px 2px rgba(0,0,0,.5), 0 1px 3px 1px rgba(0,0,0,.3);
+    --hover: rgba(227,227,227,.08);
+    --chip: #2d2f31;
+    --danger: #f2b8b5;
+    --mine-bg: #0842a0;
+    --mine-fg: #e8f0fe;
+    --badge: #f28b82;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font-family: "Google Sans", "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg2); color: var(--fg); font-size: 14px;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+input, textarea { font: inherit; color: inherit; }
+.icon-btn {
+  width: 40px; height: 40px; border-radius: 50%; display: inline-grid; place-items: center;
+  color: var(--fg2); flex: none;
+}
+.icon-btn:hover { background: var(--hover); }
+.icon-btn svg { width: 24px; height: 24px; fill: currentColor; }
+
+.avatar {
+  border-radius: 50%; display: inline-grid; place-items: center; color: #fff; font-weight: 500;
+  flex: none; user-select: none; text-transform: uppercase;
+}
+.avatar.s24 { width: 24px; height: 24px; font-size: 12px; }
+.avatar.s32 { width: 32px; height: 32px; font-size: 14px; }
+.avatar.s36 { width: 36px; height: 36px; font-size: 15px; }
+.rooms .avatar { border-radius: 8px; }

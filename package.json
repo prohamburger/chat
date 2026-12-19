@@ -1,0 +1,32 @@
+{
+  "name": "chat-nhanh",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chat nhóm P2P chạy trên trình duyệt: WebRTC trực tiếp, dự phòng qua relay Nostr mã hoá đầu-cuối.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "check": "npm run lint && npm test && npm run build"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "dependencies": {
+    "@noble/secp256k1": "3.3.0",
+    "trystero": "0.27.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "vite": "^8.4.4",
+    "vitest": "^4.1.12"
+  }
+}
