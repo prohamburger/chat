@@ -313,7 +313,7 @@ const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.jo
                   <span v-else-if="l.m.voice" class="vs-inline"><VoicePlayer :voice="l.m.voice" /></span>
                   <span v-else class="tk-s">{{ quote(l.m.text) }}<RichText :text="escaped(l.m.text)" :query="chat.searchQ" />{{ quote(l.m.text) }}</span>
                   <span v-for="(t, k) in shape(l.m, n + 1)[1]" :key="'b' + k" :class="'tk-' + t[0]">{{ t[1] }}</span>
-                  <span class="tk-c"> // {{ fmtTime(l.m.ts) }} · {{ handle(l.m) }}{{ l.m.edited && !l.m.deleted ? ' · đã sửa' : '' }}</span>
+                  <span class="vs-blame">{{ handle(l.m) }}, {{ fmtTime(l.m.ts) }}{{ l.m.edited && !l.m.deleted ? ' · đã sửa' : '' }}</span>
                   <span v-if="reacts(l.m)" class="vs-reacts">{{ reacts(l.m) }}</span>
                 </code>
                 <span v-if="!l.m.deleted" class="vs-lens" @click.stop>

@@ -105,6 +105,9 @@
 .tk-who { color: #4ec9b0; } .tk-who.tk-me { color: #4fc1ff; } /* the sender */
 .tk-s { color: #ce9178; }
 .vs-msg.deleted code { opacity: .7; }
+/* Who/when, shown only on the hovered or selected line (like inline blame). */
+.vs-blame { display: none; margin-left: 28px; color: #ffffff59; font-style: italic; font-size: 13px; }
+.vs-msg:hover .vs-blame, .vs-msg.sel .vs-blame { display: inline; }
 .vs-reacts { margin-left: 10px; padding: 0 6px; border-radius: 3px; background: #2d2d30; font-size: 12px; }
 .vs-photo { display: block; max-height: 180px; max-width: min(360px, 100%); margin: 2px 0; border: 1px solid #3c3c3c; cursor: zoom-in; }
 .vs-sticker { display: inline-block; width: 64px; height: 64px; vertical-align: middle; }
