@@ -6,6 +6,8 @@ Tạo phòng → gửi link mời → bạn bè bấm vào là chat được. C�
 **Bản đang chạy:** https://chat-nhanh.bacuong1107.workers.dev
 (địa chỉ cũ https://prohamburger.github.io/chat/ tự chuyển sang đây, giữ nguyên link phòng)
 
+**Lộ trình phát triển:** xem [ROADMAP.md](ROADMAP.md)
+
 ## Tính năng
 
 - Phòng chat qua link mời; khoá phòng nằm trong phần `#` của link nên không bao giờ gửi lên máy chủ.
