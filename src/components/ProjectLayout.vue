@@ -22,6 +22,8 @@ import ChatComposer from './ChatComposer.vue';
 import FileCard from './FileCard.vue';
 import FriendsPanel from './FriendsPanel.vue';
 import InfoPanel from './InfoPanel.vue';
+import MusicMark from './MusicMark.vue';
+import MusicMini from './MusicMini.vue';
 import RichText from './RichText.vue';
 import VoicePlayer from './VoicePlayer.vue';
 
@@ -248,7 +250,7 @@ const updated = computed(() => msgs.value[msgs.value.length - 1]?.ts);
             <li v-for="x in issues" :key="x.r" class="pj-issue" :class="{ on: chat.current?.r === x.r, unread: app.unread[x.r] }" :data-room="x.r" @click="emit('open', x)">
               <i class="pj-type" :class="x.dm ? 'task' : 'story'" :title="x.dm ? 'Task' : 'Story'">{{ x.dm ? '✓' : '❖' }}</i>
               <div class="pj-issue-main">
-                <span class="pj-sum">{{ x.name }}</span>
+                <span class="pj-sum">{{ x.name }}<MusicMark :r="x.r" /></span>
                 <span class="pj-meta"><small>{{ issueKey(x) }}</small><em :class="'pj-loz ' + status(x)">{{ STATUS_LABEL[status(x)] }}{{ app.unread[x.r] ? ' · ' + app.unread[x.r] : '' }}</em></span>
               </div>
               <Avatar :name="x.name" :uid="x.dm || x.r" :size="24" />
@@ -343,6 +345,10 @@ const updated = computed(() => msgs.value[msgs.value.length - 1]?.ts);
             <div v-if="menuOpen === 'Status'" class="pj-drop" @click.stop>
               <button v-for="s in ['To Do', 'In Progress', 'Done']" :key="s" :class="{ on: curStatus === s }" @click="chat.current && (roomStatus[chat.current.r] = s); menuOpen = null">{{ s }}</button>
             </div>
+          </div>
+          <div class="pj-box pj-music">
+            <div class="pj-box-h">Now playing</div>
+            <MusicMini variant="jira" @open="settingsOpen = true" />
           </div>
           <div class="pj-box">
             <div class="pj-box-h">Details</div>

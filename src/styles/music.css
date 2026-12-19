@@ -84,6 +84,70 @@
 .np-listen.on { background: var(--accent-soft); color: var(--accent); }
 @media (max-width: 640px) { .np-by, .np-ctl [data-test=np-back], .np-ctl [data-test=np-fwd] { display: none; } }
 
+/* ---- MusicMini in the skins ---- */
+.mm { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.mm button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; }
+.mm-title, .mm-body { min-width: 0; }
+.mm-title { gap: 4px; padding: 0; }
+.mm-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mm-ic { flex: none; font-weight: 700; }
+.mm.playing .mm-ic { animation: mbeat 1s ease-in-out infinite; display: inline-block; }
+.mm-time { flex: none; font-variant-numeric: tabular-nums; }
+.mm-ctl { display: flex; align-items: center; gap: 2px; flex: none; }
+.mm-ctl button { padding: 2px; border-radius: 3px; }
+.mm-by { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a ♪ beside a room in the skins' lists */
+.mmark { flex: none; display: inline-block; margin: 0 4px; font-style: normal; font-weight: 700; color: var(--accent, #0c66e4); animation: mbeat 1s ease-in-out infinite; }
+
+/* code: an item of the blue status bar */
+.vs-status > .mm { height: 100%; gap: 4px; max-width: 360px; }
+.mm-code .mm-body { display: flex; min-width: 0; overflow: hidden; }
+.mm-code .mm-title { min-width: 0; max-width: 200px; }
+.mm-code .mm-ctl button:hover, .mm-code .mm-title:hover, .mm-code.mm-idle:hover, .mm-code .mm-listen:hover { background: #ffffff26; }
+.mm-code .mm-listen { padding: 0 6px; height: 18px; border-radius: 2px; }
+.mm-code .mm-listen.on { background: #ffffff33; }
+.mm-code.mm-idle { height: 100%; padding: 0 4px; gap: 4px; }
+.vs .mmark { color: #e2c08d; margin-left: auto; }
+
+/* sheet: a strip at the end of the formula bar */
+.xl-fbar > .mm { flex: none; max-width: 420px; margin-left: 6px; padding: 0 8px; border-left: 1px solid #d4d4d4; font-size: 12px; color: #333; }
+.mm-sheet .mm-body { display: flex; flex-direction: column; line-height: 1.2; }
+.mm-sheet .mm-title { font-weight: 600; color: #217346; }
+.mm-sheet .mm-t { max-width: 180px; }
+.mm-sheet .mm-by { font-size: 11px; color: #666; max-width: 200px; }
+.mm-sheet .mm-time { font-family: Consolas, monospace; font-size: 11px; color: #444; background: #f3f3f3; border: 1px solid #e1e1e1; padding: 1px 4px; }
+.mm-sheet .mm-ctl button { color: #217346; }
+.mm-sheet .mm-ctl button:hover { background: #e1efe7; }
+.mm-sheet .mm-listen { padding: 2px 8px !important; border: 1px solid #217346 !important; border-radius: 2px; font-size: 12px; }
+.mm-sheet .mm-listen.on { background: #217346 !important; color: #fff !important; }
+.mm-sheet.mm-idle, .mm-sheet.mm-other { gap: 4px; color: #217346; font-weight: 600; }
+.mm-sheet.mm-idle:hover { background: #e1efe7; }
+.mm-sheet.mm-other .mm-t { max-width: 260px; font-weight: 400; color: #333; }
+.xl-sheet .mmark { margin: 0; color: #217346; }
+
+/* jira: a "Now playing" box in the issue details */
+.pj-music .mm { padding: 12px 14px; gap: 10px; flex-wrap: wrap; }
+.mm-jira .mm-cover { width: 64px; height: 36px; object-fit: cover; border-radius: 3px; flex: none; }
+.mm-jira .mm-body { flex: 1 1 calc(100% - 80px); display: flex; flex-direction: column; gap: 2px; }
+.mm-jira .mm-title { min-width: 0; max-width: 100%; }
+.mm-jira .mm-title { font-weight: 600; color: var(--blue, #0c66e4); }
+.mm-jira .mm-title:hover { text-decoration: underline; }
+.mm-jira .mm-by { font-size: 12px; color: var(--t3, #626f86); }
+.mm-jira .mm-prog { height: 4px; margin-top: 4px; border-radius: 2px; background: var(--bd, #dcdfe4); overflow: hidden; }
+.mm-jira .mm-prog.seek { cursor: pointer; }
+.mm-jira .mm-prog i { display: block; height: 100%; background: var(--blue, #0c66e4); transition: width .5s linear; }
+.mm-jira .mm-time { font-size: 12px; color: var(--t3, #626f86); }
+.mm-jira .mm-ctl { margin-left: auto; }
+.mm-jira .mm-ctl button { width: 28px; height: 28px; justify-content: center; border-radius: 3px; color: var(--t2, #44546f); }
+.mm-jira .mm-ctl button:hover { background: var(--hover, #091e420f); }
+.mm-jira .mm-ctl [data-test=mm-toggle] { background: var(--blue, #0c66e4); color: #fff; }
+.mm-jira .mm-listen { width: auto !important; padding: 0 10px; font-weight: 500; background: var(--hover, #091e420f) !important; }
+.mm-jira .mm-listen.on { background: var(--sel, #e9f2ff) !important; color: var(--blue, #0c66e4) !important; }
+.pj-music .mm-idle, .pj-music .mm-other { width: 100%; color: var(--blue, #0c66e4); font-weight: 500; }
+.pj-music .mm-idle:hover { background: var(--hover, #091e420f); }
+.pj-music .mm-other .mm-t { flex: 1; color: var(--t1, #172b4d); font-weight: 400; }
+.pj-sum .mmark { color: var(--blue, #0c66e4); }
+
 /* The video: a slot in the room info, with the one YouTube player (MusicPlayer) laid over it
    (top/left/size/clip set inline). No slot on screen: off screen, still playing. */
 .music-slot { width: 100%; height: 200px; margin-bottom: 10px; border-radius: 10px; background: #000; }

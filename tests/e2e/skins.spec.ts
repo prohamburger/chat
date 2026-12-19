@@ -1,6 +1,54 @@
 // Skins: the picker changes the whole look; special skins show messages in one column.
 import { expect, test } from '@playwright/test';
 
+test('every skin shows the room music in its own way', async ({ browser }) => {
+  const hash = `#r=e2emusic${Date.now()}&k=k${Math.random().toString(36).slice(2)}`;
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 760 } })).newPage();
+  await page.addInitScript(() => localStorage.setItem('cn_name', 'An'));
+  await page.goto('./' + hash);
+  await expect(page.locator('[data-test=status]')).toBeVisible({ timeout: 15_000 });
+  const V = 'dQw4w9WgXcQ';
+  // In each skin: nothing yet → a way in that opens the room info, where a song is added.
+  const shot = async (name: string) => {
+    if (process.env.SKIN_SHOTS) { await page.waitForTimeout(1200); await page.screenshot({ path: `${process.env.SKIN_SHOTS}/music-${name}.png` }); }
+  };
+  const skin = async (id: string) => {
+    await page.evaluate((s) => localStorage.setItem('cn_skin', s), id);
+    await page.reload();
+  };
+
+  await skin('code');
+  await page.click('[data-test=music-mini-add]');
+  await page.click('.vs-second [data-test=music-open]');
+  await page.fill('[data-test=music-q]', 'https://youtu.be/' + V);
+  await page.locator('[data-test=music-add]').click();
+  await expect(page.locator('.vs-status [data-test=music-mini]')).toHaveAttribute('data-v', V);
+  await expect(page.locator('.vs-file [data-test=music-notes]')).toBeVisible();
+  await expect(page.locator('[data-test=music-player]')).toHaveAttribute('data-shown', '1');
+  await shot('code');
+  await page.click('.vs-status [data-test=mm-toggle]');
+  await expect(page.locator('.vs-file [data-test=music-notes]')).toHaveCount(0); // paused
+  await page.click('.vs-status [data-test=mm-toggle]');
+
+  await skin('sheet'); // after a reload the browser wants a click before sound: "Nghe cùng"
+  await expect(page.locator('.xl-fbar [data-test=music-mini]')).toHaveAttribute('data-v', V, { timeout: 15_000 });
+  await expect(page.locator('.xl-sheet [data-test=music-notes]')).toBeVisible();
+  await page.click('.xl-fbar [data-test=mm-listen]');
+  await page.click('.xl-fbar .mm-title'); // opens the room info with the video
+  await expect(page.locator('[data-test=music-player]')).toHaveAttribute('data-shown', '1');
+  await shot('sheet');
+
+  await skin('jira');
+  await expect(page.locator('.pj-music [data-test=music-mini]')).toHaveAttribute('data-v', V, { timeout: 15_000 });
+  await expect(page.locator('.pj-issue [data-test=music-notes]')).toBeVisible();
+  await page.click('.pj-music [data-test=mm-listen]');
+  await page.click('.pj-music .mm-title');
+  await expect(page.locator('[data-test=music-player]')).toHaveAttribute('data-shown', '1');
+  await shot('jira');
+  await page.click('.pj-music [data-test=mm-skip]'); // queue empty: the music stops
+  await expect(page.locator('.pj-music [data-test=music-mini-add]')).toBeVisible();
+});
+
 test('choosing a skin; special skins put every message on the left', async ({ browser }) => {
   const hash = `#r=e2eskin${Date.now()}&k=k${Math.random().toString(36).slice(2)}`;
   const mk = async (name: string) => {

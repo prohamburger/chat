@@ -24,6 +24,8 @@ import FileCard from './FileCard.vue';
 import FriendsPanel from './FriendsPanel.vue';
 import Icon from './Icon.vue';
 import InfoPanel from './InfoPanel.vue';
+import MusicMark from './MusicMark.vue';
+import MusicMini from './MusicMini.vue';
 import RichText from './RichText.vue';
 import VoicePlayer from './VoicePlayer.vue';
 
@@ -306,11 +308,11 @@ const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.jo
           <ul class="vs-tree">
             <li class="vs-folder">⌄ 📁 rooms</li>
             <li v-for="x in app.rooms.filter((y) => !y.dm)" :key="x.r" class="vs-file" :class="{ on: chat.current?.r === x.r, mod: app.unread[x.r] }" :data-room="x.r" @click="emit('open', x)" @dblclick="chat.current?.r === x.r && emit('rename')">
-              <i class="vs-fi">{ }</i><span>{{ fileName(x) }}</span><b v-if="app.unread[x.r]">{{ app.unread[x.r] }}</b>
+              <i class="vs-fi">{ }</i><span>{{ fileName(x) }}</span><MusicMark :r="x.r" /><b v-if="app.unread[x.r]">{{ app.unread[x.r] }}</b>
             </li>
             <li class="vs-folder">⌄ 📁 direct</li>
             <li v-for="x in app.rooms.filter((y) => y.dm)" :key="x.r" class="vs-file" :class="{ on: chat.current?.r === x.r, mod: app.unread[x.r] }" :data-room="x.r" @click="emit('open', x)">
-              <i class="vs-fi dm">@</i><span>{{ fileName(x) }}</span><b v-if="app.unread[x.r]">{{ app.unread[x.r] }}</b>
+              <i class="vs-fi dm">@</i><span>{{ fileName(x) }}</span><MusicMark :r="x.r" /><b v-if="app.unread[x.r]">{{ app.unread[x.r] }}</b>
             </li>
           </ul>
           <div class="vs-sec"><span>⌄ OUTLINE: ONLINE ({{ chat.onlineCount }})</span></div>
@@ -448,6 +450,7 @@ const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.jo
       <span>⊗ 0 ⚠ {{ waiting }}</span>
       <span v-if="typingLine" class="vs-typing-s">✎ {{ typingLine }}</span>
       <span class="vs-grow" />
+      <MusicMini variant="code" @open="secondary = true" />
       <span>Ln {{ selLine || lines.length + 1 }}, Col 1</span>
       <span>Spaces: 2</span><span>UTF-8</span><span>{ } Chat</span>
       <span>👥 {{ chat.onlineCount }}</span>

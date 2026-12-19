@@ -22,6 +22,8 @@ import ChatComposer from './ChatComposer.vue';
 import FileCard from './FileCard.vue';
 import FriendsPanel from './FriendsPanel.vue';
 import InfoPanel from './InfoPanel.vue';
+import MusicMark from './MusicMark.vue';
+import MusicMini from './MusicMini.vue';
 import RichText from './RichText.vue';
 import VoicePlayer from './VoicePlayer.vue';
 
@@ -217,6 +219,7 @@ const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.jo
       <div class="xl-namebox" data-test="namebox">{{ cellName }}</div>
       <div class="xl-fx"><span>✕</span><span>✓</span><i>fx</i></div>
       <div class="xl-input"><ChatComposer ref="composer" /></div>
+      <MusicMini variant="sheet" @open="pane = 'info'" />
     </div>
 
     <!-- grid + task pane -->
@@ -274,7 +277,7 @@ const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.jo
       <button class="xl-nav" @click="decor">◀</button><button class="xl-nav" @click="decor">▶</button>
       <div class="xl-sheet-list">
         <button v-for="x in app.rooms" :key="x.r" class="xl-sheet" :class="{ on: chat.current?.r === x.r }" :data-room="x.r" :title="x.dm ? 'Chat riêng' : 'Phòng'" @click="emit('open', x)" @dblclick="chat.current?.r === x.r && emit('rename')">
-          <span>{{ x.name }}</span><b v-if="app.unread[x.r]" class="xl-badge">{{ app.unread[x.r] }}</b>
+          <MusicMark :r="x.r" /><span>{{ x.name }}</span><b v-if="app.unread[x.r]" class="xl-badge">{{ app.unread[x.r] }}</b>
         </button>
       </div>
       <button class="xl-add" title="Trang tính mới (phòng mới)" data-test="new-room" @click="emit('create')">⊕</button>
