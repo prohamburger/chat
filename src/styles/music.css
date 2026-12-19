@@ -116,22 +116,18 @@
 .xl .sc-btn.on { background: #217346; color: #fff; }
 .xl .song-card { padding: 4px 0; }
 
-/* a 5-star song: gold card with a glowing frame and a passing shine */
-.song-card.gold { position: relative; overflow: hidden; padding: 12px; border: 2px solid #e0a100; border-radius: 14px; color: #3a2a00;
-  background: linear-gradient(135deg, #fff8dc 0%, #ffe48a 45%, #fff1b8 100%);
-  box-shadow: 0 0 0 3px #f5c54255, 0 6px 20px #e0a10066; }
-.song-card.gold::after { content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(110deg, transparent 35%, #ffffffb0 50%, transparent 65%); transform: translateX(-100%); animation: sc-shine 3.5s ease-in-out infinite; }
-@keyframes sc-shine { 60%, 100% { transform: translateX(100%); } }
+/* a 5-star song: plain bright yellow card */
+.song-card.gold { padding: 12px; border: 2px solid #e6b800; border-radius: 14px; color: #3a2a00; background: #ffd60a; }
 .song-card.gold .sc-tag { color: #9a6b00; }
-.song-card.gold .sc-avg { color: #9a6b00; }
+.song-card.gold .sc-avg { color: #5c4000; }
+.song-card.gold .sc-stars button { color: #3a2a0040; }
+.song-card.gold .sc-stars button.on { color: #3a2a00; }
 .song-card.gold .sc-btn { border-color: #c99a2e; }
 .song-card.gold .sc-btn.on { background: #b98500; }
 .song-card.gold .sc-title:hover { color: #7a5200; }
-.sc-badge { align-self: flex-start; padding: 2px 10px; border-radius: 10px; background: linear-gradient(90deg, #c98a00, #f2c230); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-shadow: 0 1px 1px #0003; }
+.sc-badge { align-self: flex-start; padding: 2px 10px; border-radius: 10px; background: #3a2a00; color: #ffd60a; font-size: 11px; font-weight: 700; letter-spacing: .03em; }
 .bubble:has(> .song-card.gold) { background: none; box-shadow: none; padding: 0; border: 0; }
-.vs-inline .song-card.gold { border-color: #e0a100; background: linear-gradient(135deg, #fff8dc, #ffe48a); color: #3a2a00; }
-@media (prefers-reduced-motion: reduce) { .song-card.gold::after { animation: none; display: none; } }
+.vs-inline .song-card.gold { border-color: #e6b800; background: #ffd60a; color: #3a2a00; }
 /* stars in place of emoji reactions on a song card's tools */
 .tool.star, .em.star { font-size: 18px; color: #b8b8b8; }
 .tool.star.on, .em.star.on, .tool.star:hover, .em.star:hover { color: #f5b301; }
