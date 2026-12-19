@@ -97,8 +97,12 @@
 .vs-msg.sel .ln { color: #cccccc; }
 .tk-c { color: #6a9955; }
 .tk-t { color: #b5cea8; }
-.tk-n { color: #4ec9b0; } .tk-n.tk-me { color: #9cdcfe; }
-.tk-p { color: #dcdcaa; }
+.tk-k { color: #c586c0; }       /* keyword */
+.tk-v { color: #9cdcfe; }       /* variable */
+.tk-f { color: #dcdcaa; }       /* function */
+.tk-p { color: #d4d4d4; }       /* punctuation */
+.tk-n { color: #b5cea8; }       /* number */
+.tk-who { color: #4ec9b0; } .tk-who.tk-me { color: #4fc1ff; } /* the sender */
 .tk-s { color: #ce9178; }
 .vs-msg.deleted code { opacity: .7; }
 .vs-reacts { margin-left: 10px; padding: 0 6px; border-radius: 3px; background: #2d2d30; font-size: 12px; }
@@ -119,12 +123,14 @@
 .vs-minimap i.c { background: #3e5a3a; } .vs-minimap i.mm-me { background: #3a5f7d; }
 
 /* panel (terminal) */
-.vs-panel { flex: none; height: 190px; display: flex; flex-direction: column; border-top: 1px solid var(--bd); background: var(--bg0); }
+.vs-panel { flex: none; height: 190px; display: flex; flex-direction: column; border-top: 1px solid var(--bd); background: var(--bg0); position: relative; z-index: 5; }
 .vs-ptabs { height: 35px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 10px; font-size: 11px; }
 .vs-ptabs button { padding: 6px 8px; color: var(--fg2); letter-spacing: .3px; }
 .vs-ptabs button:hover { color: #fff; }
 .vs-ptabs button.on { color: #fff; box-shadow: inset 0 -1px 0 var(--blue); }
-.vs-term { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 16px 6px; font: 13px/19px var(--mono); overflow: auto; }
+/* Not overflow-clipped: the emoji picker and reply bar pop up over the editor. */
+.vs-term { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 16px 6px; font: 13px/19px var(--mono); overflow: visible; }
+.vs .composer-wrap .picker { width: 360px; max-width: calc(100vw - 80px); font-family: 'Segoe UI', sans-serif; }
 .vs-term-log { display: flex; flex-direction: column; }
 .vs-typing, .vs-typing-s { color: #e2c08d; font-style: italic; }
 .vs-term-input { display: flex; align-items: flex-start; gap: 8px; margin-top: 4px; }

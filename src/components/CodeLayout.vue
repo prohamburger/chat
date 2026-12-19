@@ -118,6 +118,37 @@ const selMsg = computed(() => msgs.value.find((m) => m.id === selId.value) || nu
 const selLine = computed(() => lines.value.findIndex((l) => l.kind === 'msg' && l.m.id === selId.value) + 1);
 const mine = (m: Message) => m.uid === identity.uid;
 const handle = (m: Message) => (mine(m) ? 'bạn' : m.name);
+/* Each message is shown as one statement; the shape is picked from its id so it never changes. */
+type Tok = [cls: 'k' | 'v' | 'f' | 'p' | 's' | 'n', text: string];
+/** A valid identifier from a display name: "Bình Trần" → "binhTran", me → "me". */
+function ident(m: Message): string {
+  if (mine(m)) return 'me';
+  const words = m.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').split(/[^A-Za-z0-9]+/).filter(Boolean);
+  const id = words.map((w, i) => (i ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w.toLowerCase())).join('') || 'user';
+  return /^\d/.test(id) ? '_' + id : id;
+}
+const SHAPES: ((w: string, n: number) => [Tok[], Tok[]])[] = [
+  (w) => [[['v', w], ['p', '.'], ['f', 'say'], ['p', '(']], [['p', ');']]],
+  (w) => [[['k', 'await '], ['v', 'chat'], ['p', '.'], ['f', 'send'], ['p', '('], ['v', w], ['p', ', ']], [['p', ');']]],
+  (_w, n) => [[['k', 'const '], ['v', 'msg' + n], ['p', ' = ']], [['p', ';']]],
+  (w) => [[['v', 'console'], ['p', '.'], ['f', 'log'], ['p', '('], ['s', `"[${w}]"`], ['p', ', ']], [['p', ');']]],
+  (w) => [[['f', 'emit'], ['p', '('], ['s', "'message'"], ['p', ', { '], ['v', 'from'], ['p', ': '], ['v', w], ['p', ', '], ['v', 'text'], ['p', ': ']], [['p', ' });']]],
+  (w) => [[['k', 'if '], ['p', '('], ['v', w], ['p', '.'], ['v', 'online'], ['p', ') '], ['f', 'notify'], ['p', '(']], [['p', ');']]],
+  (w) => [[['v', 'socket'], ['p', '.'], ['f', 'emit'], ['p', '('], ['s', "'msg'"], ['p', ', '], ['v', w], ['p', '.'], ['v', 'id'], ['p', ', ']], [['p', ');']]],
+  (w) => [[['v', 'log'], ['p', '.'], ['f', 'info'], ['p', '('], ['v', w], ['p', ', ']], [['p', ');']]],
+  (w) => [[['k', 'return '], ['v', w], ['p', '.'], ['f', 'reply'], ['p', '(']], [['p', ');']]],
+  (w, n) => [[['v', 'thread'], ['p', '['], ['n', String(n)], ['p', '] = '], ['v', w], ['p', '.'], ['f', 'post'], ['p', '(']], [['p', ');']]],
+  (w) => [[['k', 'await '], ['v', w], ['p', '?.'], ['f', 'write'], ['p', '?.(']], [['p', ');']]],
+  (w) => [[['v', 'queue'], ['p', '.'], ['f', 'push'], ['p', '({ '], ['v', 'by'], ['p', ': '], ['v', w], ['p', ', '], ['v', 'body'], ['p', ': ']], [['p', ' });']]],
+];
+function shape(m: Message, n: number): [Tok[], Tok[]] {
+  let h = 0;
+  for (const c of m.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return SHAPES[h % SHAPES.length](ident(m), n);
+}
+/** A string literal that stays valid: "…" with \" inside, or a `template` for several lines. */
+const quote = (t: string) => (t.includes('\n') ? '`' : '"');
+const escaped = (t: string) => (t.includes('\n') ? t.replace(/[`\\]/g, '\\$&') : t.replace(/["\\]/g, '\\$&'));
 const reacts = (m: Message) => REACTIONS.filter((e) => m.reactions[e]?.length).map((e) => e + m.reactions[e].length).join(' ');
 watch(() => msgs.value.map((m) => m.img?.i).filter(Boolean).join(), () => { for (const m of msgs.value) if (m.img && !imgGet(m.img.i)) chat.ensureImage(m.img.i); }, { immediate: true });
 
@@ -271,7 +302,7 @@ const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.jo
                 <span class="ln">{{ n + 1 }}</span>
                 <code>
                   <span v-if="l.m.re && !l.m.deleted" class="tk-c">/* ↪ {{ l.m.re.name }}: {{ l.m.re.text }} */ </span>
-                  <span class="tk-t">{{ fmtTime(l.m.ts) }}</span> <span class="tk-n" :class="{ 'tk-me': mine(l.m) }">{{ handle(l.m) }}</span><span class="tk-p">.say(</span>
+                  <span v-for="(t, k) in shape(l.m, n + 1)[0]" :key="'a' + k" :class="'tk-' + t[0] + (t[0] === 'v' && t[1] === ident(l.m) ? ' tk-who' + (mine(l.m) ? ' tk-me' : '') : '')">{{ t[1] }}</span>
                   <i v-if="l.m.deleted" class="tk-c">/* tin nhắn đã thu hồi */</i>
                   <img v-else-if="l.m.st" class="vs-sticker" :src="stickerUrl(l.m.st)" alt="sticker" />
                   <template v-else-if="l.m.img">
@@ -280,9 +311,9 @@ const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.jo
                   </template>
                   <span v-else-if="l.m.file" class="vs-inline"><FileCard :file="l.m.file" /></span>
                   <span v-else-if="l.m.voice" class="vs-inline"><VoicePlayer :voice="l.m.voice" /></span>
-                  <span v-else class="tk-s">"<RichText :text="l.m.text" :query="chat.searchQ" />"</span>
-                  <span class="tk-p">);</span>
-                  <span v-if="l.m.edited && !l.m.deleted" class="tk-c"> // đã sửa</span>
+                  <span v-else class="tk-s">{{ quote(l.m.text) }}<RichText :text="escaped(l.m.text)" :query="chat.searchQ" />{{ quote(l.m.text) }}</span>
+                  <span v-for="(t, k) in shape(l.m, n + 1)[1]" :key="'b' + k" :class="'tk-' + t[0]">{{ t[1] }}</span>
+                  <span class="tk-c"> // {{ fmtTime(l.m.ts) }} · {{ handle(l.m) }}{{ l.m.edited && !l.m.deleted ? ' · đã sửa' : '' }}</span>
                   <span v-if="reacts(l.m)" class="vs-reacts">{{ reacts(l.m) }}</span>
                 </code>
                 <span v-if="!l.m.deleted" class="vs-lens" @click.stop>

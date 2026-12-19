@@ -82,6 +82,7 @@ test('choosing a skin; special skins put every message on the left', async ({ br
   await expect(an.locator('.vs form.composer [data-test=emoji]')).toBeHidden(); // a terminal line has no buttons
   await an.click('[data-test=vs-emoji]');
   await expect(an.locator('.vs .picker')).toBeVisible();
+  if (process.env.SKIN_SHOTS) await an.screenshot({ path: `${process.env.SKIN_SHOTS}/code-emoji.png` });
   await an.click('[data-test=vs-emoji]');
   await binh.locator('[data-test=input]').pressSequentially('gõ tiếp');
   await expect(an.locator('.vs [data-test=typing-line]').first()).toContainText('Binh đang soạn tin');
