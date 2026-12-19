@@ -1,52 +1,52 @@
 /* Chat nhanh – Messenger-style layout: icon rail · conversations · chat · room info. */
+/* Colours follow Google's Material 3 palette, as in Gmail and Google Chat. */
 :root {
-  --font: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --bg: #eef1f6;
-  --panel: #ffffff;
-  --panel-2: #f7f8fb;
-  --line: #edf0f5;
-  --text: #1d2330;
-  --text-2: #4a5263;
-  --muted: #8f97a6;
-  --accent: #3d8bfd;
-  --accent-2: #2f7bf0;
-  --accent-soft: #e9f2ff;
-  --bubble: #ffffff;
-  --chat-bg: #eceff3; /* soft grey behind the messages: easier on the eyes than white */
-  --chat-line: #d9dee6;
-  --bubble-shadow: 0 1px 2px rgba(16, 24, 40, .07);
-  --bubble-text: #1d2330;
-  --danger: #ef4444;
-  --ok: #22c55e;
-  --shadow: 0 12px 40px rgba(31, 45, 80, 0.1);
+  --font: 'Be Vietnam Pro', 'Google Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --bg: #f8fafd;          /* page, side columns (Gmail's background) */
+  --panel: #ffffff;       /* cards, dialogs, header */
+  --panel-2: #f0f4f9;     /* search box, fields, hovered rows */
+  --line: #e1e5ea;
+  --text: #1f1f1f;
+  --text-2: #444746;
+  --muted: #747775;
+  --accent: #0b57d0;      /* Google blue */
+  --accent-2: #0842a0;
+  --accent-soft: #d3e3fd; /* selected item, chips */
+  --on-accent: #ffffff;
+  --tonal: #d3e3fd; --on-tonal: #041e49;
+  --fab: #c2e7ff; --on-fab: #001d35; /* Gmail's Compose button */
+  --bubble: #ffffff; --bubble-text: #1f1f1f;
+  --mine-bg: #d3e3fd; --mine-text: #041e49; --mine-link: #0b57d0; /* my messages, like Google Messages */
+  --chat-bg: #f0f4f9;     /* soft blue-grey behind messages: easier on the eyes than white */
+  --chat-line: #dde3ea;
+  --bubble-shadow: 0 1px 2px rgba(60, 64, 67, .12);
+  --danger: #b3261e; --on-danger: #ffffff;
+  --ok: #1e8e3e;
+  --shadow: 0 4px 8px 3px rgba(60,64,67,.15), 0 1px 3px rgba(60,64,67,.3);
   --r: 18px;
   color-scheme: light;
 }
 :root[data-theme='dark'] {
-  --bg: #0b0e13;
-  --panel: #151a21;
-  --panel-2: #1b2129;
-  --line: #242b35;
-  --text: #e8ebf1;
-  --text-2: #b5bdca;
-  --muted: #7f899a;
-  --accent: #4b95ff;
-  --accent-2: #6aa8ff;
-  --accent-soft: #1b2b44;
-  --bubble: #232a35;
-  --bubble-text: #e8ebf1;
-  --chat-bg: #11151b;
-  --chat-line: #242b35;
-  --bubble-shadow: none;
-  --shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
-  color-scheme: dark;
+    --bg: #131314; --panel: #1e1f20; --panel-2: #282a2c; --line: #333537;
+    --text: #e3e3e3; --text-2: #c4c7c5; --muted: #8e918f;
+    --accent: #a8c7fa; --accent-2: #d3e3fd; --accent-soft: #004a77; --on-accent: #062e6f;
+    --tonal: #004a77; --on-tonal: #c2e7ff; --fab: #004a77; --on-fab: #c2e7ff;
+    --bubble: #282a2c; --bubble-text: #e3e3e3; --mine-bg: #0842a0; --mine-text: #d3e3fd; --mine-link: #c2e7ff;
+    --chat-bg: #1b1b1c; --chat-line: #333537; --bubble-shadow: none;
+    --danger: #f2b8b5; --on-danger: #601410; --ok: #6dd58c;
+    --shadow: 0 4px 8px 3px rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3);
+    color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme='auto'] {
-    --bg: #0b0e13; --panel: #151a21; --panel-2: #1b2129; --line: #242b35; --text: #e8ebf1; --text-2: #b5bdca;
-    --muted: #7f899a; --accent: #4b95ff; --accent-2: #6aa8ff; --accent-soft: #1b2b44; --bubble: #232a35;
-    --bubble-text: #e8ebf1; --shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
-    --chat-bg: #11151b; --chat-line: #242b35; --bubble-shadow: none;
+    --bg: #131314; --panel: #1e1f20; --panel-2: #282a2c; --line: #333537;
+    --text: #e3e3e3; --text-2: #c4c7c5; --muted: #8e918f;
+    --accent: #a8c7fa; --accent-2: #d3e3fd; --accent-soft: #004a77; --on-accent: #062e6f;
+    --tonal: #004a77; --on-tonal: #c2e7ff; --fab: #004a77; --on-fab: #c2e7ff;
+    --bubble: #282a2c; --bubble-text: #e3e3e3; --mine-bg: #0842a0; --mine-text: #d3e3fd; --mine-link: #c2e7ff;
+    --chat-bg: #1b1b1c; --chat-line: #333537; --bubble-shadow: none;
+    --danger: #f2b8b5; --on-danger: #601410; --ok: #6dd58c;
+    --shadow: 0 4px 8px 3px rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3);
     color-scheme: dark;
   }
 }
@@ -70,7 +70,7 @@ a { color: var(--accent); }
 .btn { height: 40px; padding: 0 18px; border-radius: 12px; background: var(--accent); color: #fff; font-weight: 600; }
 .btn:hover { background: var(--accent-2); }
 .btn.ghost { background: var(--panel-2); color: var(--text); }
-.btn.danger { background: var(--danger); }
+.btn.danger { background: var(--danger); color: var(--on-danger); }
 .avatar { position: relative; flex: none; display: inline-grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 600; letter-spacing: .02em; user-select: none; line-height: 1; }
 .avatar.square { border-radius: 14px; }
 .online-dot { position: absolute; right: 0; bottom: 0; width: 28%; height: 28%; min-width: 9px; min-height: 9px; border-radius: 50%; background: var(--ok); border: 2px solid var(--panel); }
@@ -175,10 +175,10 @@ a { color: var(--accent); }
 .bubble-row { position: relative; display: flex; align-items: flex-start; gap: 12px; max-width: 100%; }
 .msg.mine .bubble-row { flex-direction: row-reverse; }
 .bubble { position: relative; min-width: 0; min-height: 40px; justify-content: center; line-height: 20px; padding: 10px 16px; border-radius: var(--r); background: var(--bubble); box-shadow: var(--bubble-shadow); color: var(--bubble-text); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 6px; }
-.msg.mine .bubble { background: var(--accent); color: #fff; box-shadow: none; }
+.msg.mine .bubble { background: var(--mine-bg); color: var(--mine-text); box-shadow: none; }
 .msg:not(.mine).first .bubble { border-top-left-radius: 6px; }
 .msg.mine.first .bubble { border-top-right-radius: 6px; }
-.msg.mine .bubble a { color: #fff; }
+.msg.mine .bubble a { color: var(--mine-link); }
 .bubble mark { background: #ffe58a; color: #1d2330; border-radius: 3px; padding: 0 1px; }
 .bubble.bare { background: none !important; box-shadow: none; padding: 0; }
 .bubble.jumbo .text { font-size: 42px; line-height: 1.15; }
@@ -190,7 +190,7 @@ a { color: var(--accent); }
 .photo { display: block; max-width: 100%; height: auto; border-radius: 14px; cursor: zoom-in; object-fit: cover; }
 .photo.ph { background: var(--panel-2); color: var(--muted); font-size: 12px; display: grid; place-items: center; cursor: pointer; min-height: 120px; padding: 10px; }
 .quote { display: flex; flex-direction: column; text-align: left; padding: 6px 10px; border-left: 3px solid var(--accent); border-radius: 8px; background: rgba(127, 140, 160, .14); font-size: 12.5px; max-width: 100%; }
-.msg.mine .quote { border-left-color: #fff; background: rgba(255, 255, 255, .2); }
+.msg.mine .quote { border-left-color: var(--mine-link); background: color-mix(in srgb, var(--mine-text) 8%, transparent); }
 .quote b { font-weight: 600; }
 .quote span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .85; }
 .msg.flash .bubble { animation: flash 1.5s; }
@@ -223,15 +223,15 @@ a { color: var(--accent); }
 .file-card { display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 4px; min-width: 220px; max-width: 320px; text-align: left; }
 .file-ic { position: relative; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
 .file-ic b { position: absolute; bottom: 3px; font-size: 8px; font-weight: 700; }
-.msg.mine .file-ic { background: rgba(255,255,255,.22); color: #fff; }
+.msg.mine .file-ic { background: color-mix(in srgb, var(--mine-text) 10%, transparent); color: var(--mine-text); }
 .file-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .file-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .file-size { font-size: 12px; opacity: .7; }
 .file-dl { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; }
 .file-card:hover .file-dl { background: rgba(127, 140, 160, .18); }
 .voice { display: flex; align-items: center; gap: 12px; min-width: 210px; }
-.voice-play { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; flex: none; }
-.msg.mine .voice-play { background: #fff; color: var(--accent); }
+.voice-play { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); flex: none; }
+.msg.mine .voice-play { background: var(--accent); color: var(--on-accent); }
 .wave { flex: 1; height: 24px; display: flex; align-items: center; gap: 2px; }
 .wave i { flex: 1; min-width: 2px; border-radius: 2px; background: currentColor; opacity: .35; }
 .wave i.done { opacity: 1; }
@@ -253,7 +253,7 @@ a { color: var(--accent); }
 .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); animation: blink 1s infinite; margin-left: 6px; }
 .rec-time { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 44px; }
 .rec-hint { flex: 1; color: var(--muted); font-size: 12.5px; }
-.recording .send { background: var(--accent); color: #fff; }
+.recording .send { background: var(--accent); color: var(--on-accent); }
 .compose-bar { display: flex; align-items: center; gap: 10px; margin: 0 6px 8px; padding: 8px 8px 8px 14px; border-left: 3px solid var(--accent); border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
 .compose-bar div { flex: 1; min-width: 0; display: flex; flex-direction: column; color: var(--text); font-size: 12.5px; }
 .compose-bar span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -365,7 +365,7 @@ a { color: var(--accent); }
 
 .profile { display: flex; align-items: center; gap: 18px; }
 .profile-photo { position: relative; border-radius: 50%; flex: none; }
-.profile-photo .cam { position: absolute; right: 0; bottom: 0; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; border: 2px solid var(--panel); }
+.profile-photo .cam { position: absolute; right: 0; bottom: 0; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); border: 2px solid var(--panel); }
 .profile-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .profile-main .row-form { width: 100%; }
 .devices { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -404,6 +404,40 @@ a { color: var(--accent); }
 .lightbox img { max-width: 94vw; max-height: 92vh; border-radius: 10px; }
 .only-mobile { display: none; }
 
+
+/* ---------- Gmail / Google Chat frame ---------- */
+.app { background: var(--bg); }
+.topbar { border-bottom: 0; }
+.search { background: var(--panel-2); color: var(--text-2); }
+.search:focus-within { background: var(--panel); box-shadow: 0 1px 1px rgba(65,69,73,.3), 0 1px 3px 1px rgba(65,69,73,.15); }
+.rail, .rooms-col { border: 0; background: transparent; }
+.chat { margin: 0 16px 16px 0; border-radius: 16px; overflow: hidden; }
+.chat-head { border-bottom: 1px solid var(--chat-line); }
+.empty-chat { background: var(--panel); }
+.info { margin: 0 16px 16px 0; border: 0; border-radius: 16px; overflow: hidden; }
+.info-head { border-bottom: 1px solid var(--line); }
+.room { border-radius: 16px; }
+.room:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
+.room.active { background: var(--tonal); }
+.room.active .room-name, .room.active .room-prev { color: var(--on-tonal); }
+.room-del { background: transparent; }
+.badge { background: var(--accent); color: var(--on-accent); }
+.dot-badge { border-color: var(--bg); }
+.brand-logo { background: var(--accent); color: var(--on-accent); }
+.round-add { background: var(--fab); color: var(--on-fab); border-radius: 16px; width: 48px; height: 48px;
+  box-shadow: 0 1px 2px rgba(60,64,67,.3), 0 1px 3px 1px rgba(60,64,67,.15); }
+.round-add:hover { background: var(--fab); color: var(--on-fab); box-shadow: 0 1px 3px rgba(60,64,67,.3), 0 4px 8px 3px rgba(60,64,67,.15); }
+.msg.mine .bubble { color: var(--mine-text); }
+.toast { background: #303030; color: #f2f2f2; }
+:root[data-theme='dark'] .toast { background: #e3e3e3; color: #303030; }
+
+/* Ripple: a circle spreading from where you press (Material). */
+.ripple-host { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: 0; }
+.ripple { position: absolute; border-radius: 50%; background: currentColor; opacity: .12; transform: scale(0); animation: ripple .5s cubic-bezier(.2, 0, 0, 1) forwards; pointer-events: none; }
+.ripple.out { opacity: 0; transition: opacity .3s linear; }
+@keyframes ripple { to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .ripple { display: none; } }
+
 /* ---------- smaller screens ---------- */
 @media (max-width: 1250px) {
   .app.info-open .shell { grid-template-columns: 76px 320px minmax(0, 1fr); }
@@ -418,8 +452,7 @@ a { color: var(--accent); }
 /* ---------- Google-style buttons (Material Design 3) ----------
    Pill shapes, 14px/500 labels, and a "state layer": a tint of the
    button's own colour (8% on hover, 12% when pressed). */
-:root { --outline: color-mix(in srgb, var(--text) 42%, transparent); --tonal: var(--accent-soft); --on-tonal: var(--accent-2); }
-:root[data-theme='dark'] { --on-tonal: #cfe0ff; }
+:root { --outline: color-mix(in srgb, var(--text) 42%, transparent); }
 .btn, .icon-btn, .link-btn, .round-add, .rail-btn, .tool, .send, .leave, .invite-row, .me, .room-del,
 .theme-switch button, .col-tabs button, .picker-tabs button, .chips button, .react {
   -webkit-tap-highlight-color: transparent;
@@ -430,11 +463,11 @@ a { color: var(--accent); }
 }
 
 /* Filled (main action) */
-.btn { height: 40px; padding: 0 24px; border-radius: 20px; background: var(--accent); color: #fff; font-size: 14px; font-weight: 500; letter-spacing: .1px;
+.btn { height: 40px; padding: 0 24px; border-radius: 20px; background: var(--accent); color: var(--on-accent); font-size: 14px; font-weight: 500; letter-spacing: .1px;
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .btn:hover { background: color-mix(in srgb, var(--accent) 92%, #fff); box-shadow: 0 1px 2px rgba(0,0,0,.3), 0 1px 3px 1px rgba(0,0,0,.15); }
 .btn:active { background: color-mix(in srgb, var(--accent) 88%, #fff); box-shadow: none; }
-.btn.danger { background: var(--danger); }
+.btn.danger { background: var(--danger); color: var(--on-danger); }
 .btn.danger:hover { background: color-mix(in srgb, var(--danger) 92%, #fff); }
 /* Outlined (secondary action) */
 .btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--outline); }
@@ -528,3 +561,10 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   input, textarea, select, .search input, .composer textarea, .dlg input { font-size: 16px; }
 }
 .legal { color: var(--muted); font-size: 12px; }
+
+@media (max-width: 760px) {
+  .chat, .info { margin: 0; border-radius: 0; }
+}
+@media (max-width: 1250px) {
+  .info { margin: 0; border-radius: 16px 0 0 16px; }
+}

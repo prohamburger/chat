@@ -1,7 +1,9 @@
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 import App from './App.vue';
+import { installRipple } from './services/ripple';
 import './styles/app.css';
 
 createApp(App).use(createPinia()).mount('#app');
+installRipple();
 (window as { __cnBooted?: boolean }).__cnBooted = true;
