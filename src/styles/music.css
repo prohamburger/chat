@@ -117,17 +117,16 @@
 .xl .song-card { padding: 4px 0; }
 
 /* a 5-star song: plain bright yellow card */
-.song-card.gold { padding: 12px; border: 2px solid #e6b800; border-radius: 14px; color: #3a2a00; background: #ffd60a; }
-.song-card.gold .sc-tag { color: #9a6b00; }
-.song-card.gold .sc-avg { color: #5c4000; }
-.song-card.gold .sc-stars button { color: #3a2a0040; }
-.song-card.gold .sc-stars button.on { color: #3a2a00; }
-.song-card.gold .sc-btn { border-color: #c99a2e; }
-.song-card.gold .sc-btn.on { background: #b98500; }
-.song-card.gold .sc-title:hover { color: #7a5200; }
-.sc-badge { align-self: flex-start; padding: 2px 10px; border-radius: 10px; background: #3a2a00; color: #ffd60a; font-size: 11px; font-weight: 700; letter-spacing: .03em; }
+.song-card.gold { padding: 12px; border: 2px solid #f9ab00; border-radius: 14px; color: #202124; background: #fbbc04; }
+.song-card.gold .sc-tag, .song-card.gold .sc-avg { color: #202124; }
+.song-card.gold .sc-stars button { color: #20212440; }
+.song-card.gold .sc-stars button.on { color: #202124; }
+.song-card.gold .sc-btn { border-color: #20212466; color: #202124; background: #ffffff55; }
+.song-card.gold .sc-btn.on { background: #202124; color: #fbbc04; border-color: #202124; }
+.song-card.gold .sc-title:hover { color: #000; }
+.sc-badge { align-self: flex-start; padding: 2px 10px; border-radius: 10px; background: #202124; color: #fbbc04; font-size: 11px; font-weight: 700; letter-spacing: .03em; }
 .bubble:has(> .song-card.gold) { background: none; box-shadow: none; padding: 0; border: 0; }
-.vs-inline .song-card.gold { border-color: #e6b800; background: #ffd60a; color: #3a2a00; }
+.vs-inline .song-card.gold { border-color: #f9ab00; background: #fbbc04; color: #202124; }
 /* stars in place of emoji reactions on a song card's tools */
 .tool.star, .em.star { font-size: 18px; color: #b8b8b8; }
 .tool.star.on, .em.star.on, .tool.star:hover, .em.star:hover { color: #f5b301; }
