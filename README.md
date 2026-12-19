@@ -1,56 +1,63 @@
 # Chat nhanh
 
-Chat nhóm chạy hoàn toàn trên trình duyệt: không cần tài khoản, không có máy chủ riêng.
+Chat nhóm qua link mời: không cần tài khoản, tin nhắn mã hoá đầu-cuối.
 Tạo phòng → gửi link mời → bạn bè bấm vào là chat được.
 
-**Bản đang chạy:** https://prohamburger.github.io/chat/
+**Bản đang chạy:** https://chat-nhanh.bacuong1107.workers.dev
+(địa chỉ cũ https://prohamburger.github.io/chat/ tự chuyển sang đây, giữ nguyên link phòng)
 
 ## Tính năng
 
-- Phòng chat qua link mời (khoá phòng nằm trong link, không gửi lên máy chủ nào).
-- Tin nhắn trái/phải, trả lời tin nhắn, thả reaction, tìm kiếm trong phòng.
+- Phòng chat qua link mời; khoá phòng nằm trong phần `#` của link nên không bao giờ gửi lên máy chủ.
+- Tin nhắn trái/phải, trả lời tin nhắn, thả reaction, tìm kiếm trong phòng, đổi tên phòng.
 - Emoji, 16 sticker tự vẽ (SVG), gửi ảnh (dán Ctrl+V, kéo thả hoặc chọn file; ảnh được nén trong trình duyệt).
+- Lịch sử và ảnh lưu trên máy chủ (dạng mã hoá): vào phòng lúc không ai online vẫn đọc được.
 - Badge tin chưa đọc trên tiêu đề tab, favicon và từng phòng.
-- Chạy được cả khi mạng chặn kết nối trực tiếp (4G, mạng công ty): tự chuyển sang relay.
+- Tự nối lại khi mất mạng và lấy các tin đã lỡ.
 
 ## Cách hoạt động
 
-Mỗi thành viên dùng song song hai đường:
+```
+trình duyệt ──WebSocket──▶ Cloudflare Worker ──▶ Durable Object "ChatRoom" (một cho mỗi phòng)
+   │                        (worker/index.js)       ├ chuyển sự kiện cho người khác trong phòng
+   │                                                └ lưu sự kiện + ảnh vào SQLite của phòng
+   └ mã hoá / giải mã AES-GCM bằng khoá phòng (src/net/room-crypto.js)
+```
 
-1. **Kết nối trực tiếp WebRTC** ([Trystero](https://github.com/dmotz/trystero), tìm nhau qua relay Nostr): nhanh nhưng hay bị chặn.
-2. **Relay dự phòng** (`src/net/relay-bus.js`): gửi cùng sự kiện lên vài relay Nostr công cộng qua WebSocket,
-   mã hoá đầu-cuối bằng AES-GCM với khoá phòng. Relay không đọc được nội dung và không lưu lâu.
+- Từ link mời `#r=<phòng>&k=<khoá>`, trình duyệt tính `topic = SHA-256(...)` (chọn phòng trên máy chủ) và khoá AES-GCM.
+  Máy chủ chỉ biết `topic` và các chuỗi đã mã hoá.
+- Sự kiện `msg`, `react`, `rname` được lưu (tối đa 2000 sự kiện, 40MB ảnh mỗi phòng); `hello`, `typing` chỉ chuyển
+  cho người đang online. Mỗi sự kiện lưu có số thứ tự; khi (nối lại) kết nối, client xin mọi sự kiện sau số cuối nó đã thấy.
+- Các phòng khác trong danh sách được nghe bằng kết nối "chỉ nghe" (`?listen=1`, không hiện là online) để hiện badge.
+- Phòng không ai hoạt động 30 ngày thì máy chủ tự xoá. Có giới hạn tần suất gửi cho mỗi kết nối.
 
-Người nhận loại tin trùng; ai chỉ đi được một đường thì được những người khác bắc cầu. Người vào sau xin lịch sử
-(`histreq`) và nhận theo từng gói nhỏ. Tin nhắn chỉ lưu trong `sessionStorage` của tab, danh sách phòng trong `localStorage`.
-
-> **Tương thích:** `APP_ID`, cách chọn relay và tên/định dạng các sự kiện (`hello`, `msg`, `hist`, …) là *giao thức*.
-> Đổi chúng thì người dùng bản cũ và bản mới sẽ không thấy nhau.
+> **Tương thích:** `APP_ID`, cách tính `topic`/khoá và tên/định dạng sự kiện là *giao thức*: đổi chúng thì mọi người
+> sang phòng mới, trống.
 
 ## Cấu trúc thư mục
 
 ```
 index.html              Khung HTML + script báo lỗi khi app không khởi động được
+worker/index.js         Máy chủ: Cloudflare Worker + Durable Object ChatRoom
+wrangler.jsonc          Cấu hình Cloudflare (tên worker, Durable Object, thư mục dist/)
+redirect/               Trang chuyển hướng đặt ở địa chỉ GitHub Pages cũ
 src/
   main.js               Điểm khởi động: nạp CSS, gắn sự kiện, vào phòng
   app.js                Thao tác phòng: tạo, đổi tên, xoá, đổi tên hiển thị
-  config.js             Hằng số (giới hạn, relay, ảnh)
+  config.js             Hằng số
   state.js              Trạng thái dùng chung (phòng đang mở, tin nhắn, người online)
-  core/                 Logic không phụ thuộc giao diện
-    identity.js         Danh tính mỗi tab (uid, tên)
-    storage.js          Đọc/ghi localStorage & sessionStorage
-    rooms.js            Link mời, tên phòng mặc định
-    message.js          Kiểm tra & chuẩn hoá tin nhắn nhận từ mạng
+  core/                 Danh tính, lưu trữ trình duyệt, link mời, kiểm tra tin nhắn
   net/
-    session.js          Kết nối phòng đang mở: WebRTC + relay, bắc cầu, lịch sử, ảnh
-    relay-bus.js        Kênh relay Nostr mã hoá
+    server-bus.js       WebSocket tới phòng: nối lại, đồng bộ theo số thứ tự, ảnh
+    room-crypto.js      Tính topic/khoá từ link mời, mã hoá AES-GCM
+    session.js          Phòng đang mở: người online, tin nhắn, reaction, đổi tên
     background.js       Nghe các phòng khác để hiện badge chưa đọc
   features/             Sticker, emoji, ảnh, reaction, trả lời
-  ui/                   Vẽ giao diện: danh sách tin, ô soạn, header, phòng, hộp thoại…
+  ui/                   Vẽ giao diện
   styles/               CSS chia theo vùng giao diện
 tests/
-  unit/                 Vitest: hàm thuần (chuẩn hoá tin, chia gói, link…)
-  e2e/                  Playwright: nhiều trình duyệt thật, có người bị chặn kết nối trực tiếp
+  unit/                 Vitest: hàm thuần, mã hoá
+  e2e/                  Playwright: nhiều trình duyệt thật với máy chủ chạy local
 ```
 
 ## Phát triển
@@ -59,21 +66,25 @@ Cần Node.js ≥ 20.19 (xem `.nvmrc`).
 
 ```bash
 npm install
-npm run dev        # chạy thử tại http://localhost:5173
-npm run lint       # ESLint
+npm run dev        # http://localhost:5173 (Vite) + máy chủ local (wrangler dev, cổng 8787)
+npm run lint
 npm test           # unit test
-npm run build      # build ra dist/
+npm run test:e2e   # e2e, tự chạy máy chủ local; cần Chrome (hoặc PW_CHANNEL= sau khi npx playwright install chromium)
 npm run check      # lint + test + build
 ```
 
-Test end-to-end dùng Chrome cài sẵn trên máy và relay thật trên internet:
-
-```bash
-npm run build && npm run test:e2e
-# không có Chrome: npx playwright install chromium && PW_CHANNEL= npm run test:e2e
-```
+`wrangler dev` giả lập Cloudflare (Durable Object, SQLite) ngay trên máy, không cần tài khoản.
 
 ## Triển khai
 
-Mỗi lần push lên `main`, GitHub Actions (`.github/workflows/ci.yml`) chạy lint, test, build rồi đưa `dist/` lên
-GitHub Pages. Pull request chỉ chạy kiểm tra, không deploy.
+Từ máy (đã `npx wrangler login`):
+
+```bash
+npm run deploy     # vite build + wrangler deploy
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) chạy lint, unit test, build và e2e cho mỗi push/PR. Trên `main` còn:
+
+- **Deploy lên Cloudflare**, nếu repo có secret `CLOUDFLARE_API_TOKEN` (Cloudflare → My Profile → API Tokens →
+  mẫu "Edit Cloudflare Workers") và `CLOUDFLARE_ACCOUNT_ID`. Không có thì bước này bỏ qua kèm cảnh báo.
+- Đưa trang chuyển hướng `redirect/` lên GitHub Pages ở địa chỉ cũ.

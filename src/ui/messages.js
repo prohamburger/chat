@@ -58,7 +58,7 @@ function emptyState(q) {
   if (q) e.appendChild(el('b', null, 'Không có kết quả'));
   else {
     e.appendChild(el('b', null, 'Chưa có tin nhắn nào'));
-    e.appendChild(document.createTextNode('Bấm "Copy link mời" và gửi cho bạn bè để cùng chat. Tin nhắn chỉ lưu tạm trong phiên trình duyệt này.'));
+    e.appendChild(document.createTextNode('Bấm "Copy link mời" và gửi cho bạn bè để cùng chat. Tin nhắn được mã hoá đầu-cuối; máy chủ chỉ giữ bản mã và xoá phòng sau 30 ngày không hoạt động.'));
   }
   return e;
 }

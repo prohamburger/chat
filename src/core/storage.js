@@ -7,6 +7,7 @@ const K = {
   rooms: 'cn_rooms',
   unread: 'cn_unread',
   msgs: (r) => 'cn_msgs_' + r,
+  cursor: (r) => 'cn_seq_' + r,
 };
 export const STORAGE_KEYS = K;
 
@@ -27,6 +28,7 @@ export function upsertRoom(r) {
 export function removeRoom(r) {
   saveRooms(loadRooms().filter((x) => x.r !== r));
   sessionStorage.removeItem(K.msgs(r));
+  sessionStorage.removeItem(K.cursor(r));
   setRoomUnread(r, 0);
 }
 
@@ -41,6 +43,15 @@ export function saveMsgs() {
   state.messages.sort((a, b) => a.ts - b.ts);
   if (state.messages.length > MAX_MSGS) state.messages = state.messages.slice(-MAX_MSGS);
   storeMsgs(state.current.r, state.messages);
+}
+
+/** Last server event seen for a room (sync cursor); kept with the message cache. */
+export function loadCursor(r) {
+  const n = Number(sessionStorage.getItem(K.cursor(r)));
+  return Number.isInteger(n) && n > 0 ? n : 0;
+}
+export function saveCursor(r, n) {
+  if (Number.isInteger(n) && n > 0) sessionStorage.setItem(K.cursor(r), String(n));
 }
 
 /* unread counts per room */

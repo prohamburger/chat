@@ -58,7 +58,7 @@ function stopTyping() {
 function onTypingInput() {
   const now = Date.now();
   const has = !!$('input').value.trim();
-  if (has && now - lastTypingSent > 2000) { lastTypingSent = now; state.act.sendTyping?.(true); }
+  if (has && now - lastTypingSent > 3000) { lastTypingSent = now; state.act.sendTyping?.(true); }
   if (!has) stopTyping();
 }
 

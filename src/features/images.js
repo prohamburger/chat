@@ -1,18 +1,18 @@
 /**
- * Images: compressed to a small JPEG in the browser. Direct links get the
- * whole data URL in one message; the relays get it in small chunks. Anyone who
- * has an image answers "imgreq" from people who don't (late joiners, missed chunks).
+ * Images: compressed to a small JPEG in the browser, stored on the server as
+ * an encrypted blob, and referenced by id from the message. Receivers fetch
+ * the blob when they first show the message; it is cached in sessionStorage.
  */
 import { IMG_MAX_B64, IMG_MAX_FILE } from '../config.js';
 import { state } from '../state.js';
-import { clean, randId } from '../utils/text.js';
+import { randId } from '../utils/text.js';
 import { el, toast } from '../utils/dom.js';
 import { postMessage } from '../ui/composer.js';
 
 const cache = new Map(); // id -> data URL
-const parts = new Map(); // id -> { parts, got, n, at }
 const asked = new Map(); // id -> last request time
-let net = null; // set by the open room: { push(id, pid?), ask(id) }
+const missing = new Set(); // ids the server no longer has
+let net = null; // set by the open room: { push(id), ask(id) → Promise }
 
 const storeKey = (id) => 'cn_img_' + id;
 
@@ -28,7 +28,7 @@ export function imgGet(id) {
 export function imgPut(id, url) {
   if (typeof url !== 'string' || !url.startsWith('data:image/') || url.length > IMG_MAX_B64 * 1.5) return;
   cache.set(id, url);
-  parts.delete(id);
+  missing.delete(id);
   try { sessionStorage.setItem(storeKey(id), url); } catch { /* storage full: keep in memory only */ }
   for (const box of photoBoxes(id)) fillPhoto(box, url);
 }
@@ -42,36 +42,24 @@ export function fillPhoto(box, url) {
   im.src = url;
 }
 
-function showProgress(id) {
-  const p = parts.get(id);
-  if (!p) return;
+function showMissing(id) {
   for (const box of photoBoxes(id)) {
     const l = box.querySelector('.loading');
-    if (l) l.textContent = 'Đang tải ảnh… ' + Math.round((100 * p.got) / p.n) + '%';
+    if (l) l.textContent = 'Ảnh không còn trên máy chủ';
   }
 }
 
-/** A relay chunk {i, n, k, d} of an image. */
-export function onImgChunk(d) {
-  const id = clean(d?.i, 40), n = Number(d?.n), k = Number(d?.k);
-  if (!id || !(n > 0 && n <= 200) || !(k >= 0 && k < n) || typeof d.d !== 'string') return;
-  if (imgGet(id)) return;
-  let p = parts.get(id);
-  if (!p || p.n !== n) { p = { parts: new Array(n), got: 0, n }; parts.set(id, p); }
-  p.at = Date.now();
-  if (p.parts[k] == null) { p.parts[k] = d.d; p.got++; }
-  if (p.got === n) imgPut(id, p.parts.join('')); else showProgress(id);
-}
-
-/** Ask the room for an image we don't have (rate-limited). */
+/** Fetch an image we don't have from the server (at most every 15 s per image). */
 export function ensureImage(id, force = false) {
   if (imgGet(id) || !net) return;
-  if (force) asked.delete(id);
-  const p = parts.get(id);
-  if (p && Date.now() - p.at < 8000) return; // still arriving
-  if (Date.now() - (asked.get(id) || 0) < 15000) return;
+  if (missing.has(id) && !force) return showMissing(id);
+  if (!force && Date.now() - (asked.get(id) || 0) < 15000) return;
   asked.set(id, Date.now());
-  net.ask(id);
+  net.ask(id).then((url) => {
+    if (url || imgGet(id)) return;
+    missing.add(id);
+    showMissing(id);
+  });
 }
 
 async function compressImage(file) {
@@ -114,7 +102,7 @@ export async function sendImages(files) {
     if (!r || r.url.length > IMG_MAX_B64) { toast('Ảnh quá lớn, không nén được'); continue; }
     const id = randId(14);
     imgPut(id, r.url);
+    net?.push(id); // same socket, so the blob is stored before the message goes out
     postMessage({ img: { i: id, w: r.w, h: r.h } });
-    net?.push(id);
   }
 }

@@ -1,5 +1,5 @@
 /** Chat header (room name, online status), people panel and typing line. */
-import { isRelayPid, peers, state, typingPeers } from '../state.js';
+import { peers, state, typingPeers } from '../state.js';
 import { $, el } from '../utils/dom.js';
 import { me } from '../core/identity.js';
 import { avatar } from './avatar.js';
@@ -16,9 +16,8 @@ export function renderHeader() {
   $('onlineDot').classList.toggle('off', peers.size === 0);
   $('onlineText').textContent = peers.size === 0
     ? state.netWarn || 'Chỉ có bạn • chờ bạn bè vào'
-    : peers.size + 1 + ' người đang online' + ([...peers.keys()].some(isRelayPid) ? ' • qua máy chủ' : '');
-  $('onlineText').title = 'Mã phòng: ' + cur.r + ' • máy chủ relay đang nối: ' + (state.bus?.openCount() ?? 0)
-    + (typeof RTCPeerConnection === 'undefined' ? ' • trình duyệt không hỗ trợ kết nối trực tiếp' : '');
+    : peers.size + 1 + ' người đang online';
+  $('onlineText').title = 'Mã phòng: ' + cur.r + (state.bus?.connected() ? ' • đã nối máy chủ' : ' • chưa nối máy chủ');
 }
 
 export function renderPeople() {
