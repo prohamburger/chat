@@ -25,7 +25,7 @@ test('choosing a skin; special skins put every message on the left', async ({ br
   };
   expect(await left()).toBe(false); // basic: left/right chat
 
-  for (const id of ['code', 'jira']) {
+  for (const id of ['jira']) {
     await an.click('[data-test=skin]');
     await an.click(`[data-skin-id=${id}]`);
     await expect(an.locator('html')).toHaveAttribute('data-skin', id);
@@ -65,4 +65,25 @@ test('choosing a skin; special skins put every message on the left', async ({ br
   await an.click('[data-test=bs-basic]');
   await expect(an.locator('html')).toHaveAttribute('data-skin', 'basic');
   await expect(an.locator('.xl')).toHaveCount(0);
+
+  // Code editor: rooms as files, one message per line, terminal = input, menus run chat commands.
+  await an.click('[data-test=skin]');
+  await an.click('[data-skin-id=code]');
+  await expect(an.locator('.vs')).toBeVisible();
+  await an.fill('.vs [data-test=input]', 'gửi từ terminal');
+  await an.press('.vs [data-test=input]', 'Enter');
+  await expect(an.locator('.vs-msg', { hasText: 'gửi từ terminal' })).toBeInViewport();
+  await expect(binh.locator('.msg', { hasText: 'gửi từ terminal' })).toBeVisible();
+  const line = an.locator('.vs-msg', { hasText: 'em chuẩn bị slide' });
+  await line.click();
+  await line.locator('[data-test=vs-reply]').click();
+  await expect(an.locator('.vs .compose-bar')).toContainText('Trả lời Binh');
+  await an.press('.vs [data-test=input]', 'Escape');
+  await binh.locator('[data-test=input]').pressSequentially('gõ tiếp');
+  await expect(an.locator('.vs [data-test=typing-line]').first()).toContainText('Binh đang soạn tin');
+  if (process.env.SKIN_SHOTS) await an.screenshot({ path: `${process.env.SKIN_SHOTS}/code.png` });
+  await an.click('[data-menu="Tệp"]');
+  if (process.env.SKIN_SHOTS) await an.screenshot({ path: `${process.env.SKIN_SHOTS}/code-menu.png` });
+  await an.click('[data-item="Về giao diện cơ bản"]');
+  await expect(an.locator('html')).toHaveAttribute('data-skin', 'basic');
 });

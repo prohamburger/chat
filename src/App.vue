@@ -25,6 +25,7 @@ import MessageList from './components/MessageList.vue';
 import NavRail from './components/NavRail.vue';
 import RoomList from './components/RoomList.vue';
 import SheetLayout from './components/SheetLayout.vue';
+import CodeLayout from './components/CodeLayout.vue';
 import ToastBar from './components/ToastBar.vue';
 import TopBar from './components/TopBar.vue';
 
@@ -182,6 +183,7 @@ watch(() => app.rooms.map((x) => x.r).join(), () => { if (chat.current) app.sync
 
 <template>
   <SheetLayout v-if="app.skin === 'sheet'" @open="openRoom" @create="createRoom" @remove="removeRoom" @rename="renameRoom" @rename-me="renameMe" @invite="copyInvite()" />
+  <CodeLayout v-else-if="app.skin === 'code'" @open="openRoom" @create="createRoom" @remove="removeRoom" @rename="renameRoom" @rename-me="renameMe" @invite="copyInvite()" />
   <div v-else class="app" :class="{ 'list-open': app.listOpen, 'info-open': app.infoOpen }">
     <TopBar @rename="renameMe" />
     <div class="shell">

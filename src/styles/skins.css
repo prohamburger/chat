@@ -15,25 +15,7 @@
   --r: 3px;
   color-scheme: dark;
 }
-:root[data-skin='code'] body { font-size: 13px; }
-:root[data-skin='code'] .topbar { height: 36px; background: #181818; padding: 0 12px; font-size: 12px; }
-:root[data-skin='code'] .brand { font-size: 13px; }
-:root[data-skin='code'] .rail { background: #181818; padding: 6px 0; gap: 2px; }
-:root[data-skin='code'] .rail-btn { width: 48px; height: 44px; margin: 0; border-radius: 0; color: #868686; }
-:root[data-skin='code'] .rail-btn.active { color: #ffffff; box-shadow: inset 2px 0 0 #0078d4; background: none; }
-:root[data-skin='code'] .rooms-col { background: #181818; }
-:root[data-skin='code'] .room { border-radius: 0; padding: 6px 12px; }
-:root[data-skin='code'] .chat,
-:root[data-skin='code'] .info { margin: 0; border-radius: 0; }
-:root[data-skin='code'] .chat-head { min-height: 44px; padding: 6px 16px; background: #1f1f1f; }
-:root[data-skin='code'] .composer { border-radius: 2px; box-shadow: none; background: #313131; border-color: #3c3c3c; }
-:root[data-skin='code'] .composer:focus-within { border-color: #0078d4; }
-:root[data-skin='code'] .bubble { background: none; padding: 2px 0; min-height: 0; }
-:root[data-skin='code'] .msg.mine .bubble { background: none; color: var(--bubble-text); }
-:root[data-skin='code'] .msg-name { color: #4ec9b0; }
-:root[data-skin='code'] .msg.mine .msg-name { color: #569cd6; }
-:root[data-skin='code'] .msg:hover { background: #2a2d2e; }
-:root[data-skin='code'] .composer-wrap { border-bottom: 22px solid #0078d4; } /* status bar */
+/* The code skin has its own layout (CodeLayout.vue, code.css); only its colours live here. */
 :root[data-skin='code'] .theme-switch,
 :root[data-skin='sheet'] .theme-switch,
 :root[data-skin='jira'] .theme-switch { display: none; }

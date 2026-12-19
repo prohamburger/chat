@@ -5,6 +5,7 @@ import { installRipple } from './services/ripple';
 import './styles/app.css';
 import './styles/skins.css';
 import './styles/sheet.css';
+import './styles/code.css';
 
 createApp(App).use(createPinia()).mount('#app');
 installRipple();

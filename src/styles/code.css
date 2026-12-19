@@ -1,0 +1,160 @@
+/* Code-editor skin layout (CodeLayout.vue): Dark Modern-like colours. */
+.vs {
+  --bg0: #181818; --bg1: #1f1f1f; --bg2: #252526; --ed: #1f1f1f; --bd: #2b2b2b; --fg: #cccccc; --fg2: #9d9d9d;
+  --blue: #0078d4; --sel: #04395e; --hover: #2a2d2e; --mono: 'Cascadia Code', Consolas, 'Courier New', ui-monospace, monospace;
+  position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg0); color: var(--fg);
+  font: 13px/1.4 'Segoe UI', system-ui, sans-serif; color-scheme: dark;
+}
+.vs button { color: inherit; cursor: default; }
+.vs-grow { flex: 1; }
+.vs-muted { color: var(--fg2); font-size: 12px; padding: 4px 12px; }
+
+/* title bar + menus */
+.vs-title { height: 35px; flex: none; display: flex; align-items: center; background: var(--bg0); border-bottom: 1px solid var(--bd); position: relative; z-index: 40; }
+.vs-logo { width: 46px; text-align: center; color: var(--blue); font-weight: 700; font-size: 13px; }
+.vs-menus { display: flex; }
+.vs-menu { position: relative; }
+.vs-menu > button { padding: 4px 8px; border-radius: 4px; font-size: 13px; }
+.vs-menu > button:hover, .vs-menu > button.on { background: #ffffff1a; }
+.vs-drop { position: absolute; top: calc(100% + 2px); left: 0; min-width: 250px; padding: 4px; background: var(--bg1); border: 1px solid #454545; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.6); }
+.vs-drop button { width: 100%; display: flex; justify-content: space-between; gap: 24px; padding: 4px 10px; border-radius: 4px; text-align: left; font-size: 13px; }
+.vs-drop button:hover:not(.off) { background: var(--blue); color: #fff; }
+.vs-drop button.off { opacity: .45; }
+.vs-drop kbd { font: inherit; opacity: .7; }
+.vs-drop hr { border: 0; border-top: 1px solid #454545; margin: 4px 6px; }
+.vs-empty { margin: 4px 10px; color: var(--fg2); }
+.vs-center { flex: 1; display: flex; justify-content: center; align-items: center; gap: 10px; color: var(--fg2); }
+.vs-cmd { width: min(520px, 40vw); height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: 6px; border: 1px solid #3c3c3c; background: #2a2a2a; }
+.vs-cmd input { flex: 1; border: 0; outline: 0; background: none; color: var(--fg); text-align: center; font-size: 12px; }
+.vs-cmd:focus-within { border-color: var(--blue); }
+.vs-layout { display: flex; gap: 2px; margin-right: 8px; }
+.vs-layout button { width: 26px; height: 24px; border-radius: 4px; color: var(--fg2); }
+.vs-layout button:hover { background: #ffffff1a; }
+.vs-win { display: flex; height: 100%; }
+.vs-win span { width: 46px; display: grid; place-items: center; color: var(--fg2); }
+.vs-win span:hover { background: #ffffff1a; } .vs-win span:last-child:hover { background: #c42b1c; color: #fff; }
+
+/* body */
+.vs-body { flex: 1; min-height: 0; display: flex; }
+.vs-act { width: 48px; flex: none; display: flex; flex-direction: column; align-items: center; background: var(--bg0); border-right: 1px solid var(--bd); }
+.vs-act button { position: relative; width: 48px; height: 48px; font-size: 22px; color: #868686; }
+.vs-act button:hover { color: #fff; }
+.vs-act button.on { color: #fff; box-shadow: inset 2px 0 0 var(--blue); }
+.vs-badge { position: absolute; right: 6px; bottom: 8px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--blue); color: #fff; font: 600 9px/16px 'Segoe UI', sans-serif; text-align: center; }
+.vs-badge.sm { position: static; margin-left: 6px; display: inline-block; }
+
+.vs-side { width: 270px; flex: none; display: flex; flex-direction: column; min-height: 0; overflow: auto; background: var(--bg0); border-right: 1px solid var(--bd); }
+.vs-second { border-right: 0; border-left: 1px solid var(--bd); width: 330px; }
+.vs-side-title { display: flex; align-items: center; justify-content: space-between; height: 35px; flex: none; padding: 0 12px 0 20px; font-size: 11px; color: var(--fg2); letter-spacing: .3px; }
+.vs-side-title button { color: var(--fg2); }
+.vs-sec { display: flex; align-items: center; justify-content: space-between; height: 22px; padding: 0 8px; font-size: 11px; font-weight: 700; }
+.vs-sec-act button { padding: 0 4px; font-size: 12px; opacity: .8; }
+.vs-tree { list-style: none; margin: 0 0 8px; padding: 0; }
+.vs-tree li { display: flex; align-items: center; gap: 6px; height: 22px; padding: 0 10px 0 22px; font-size: 13px; white-space: nowrap; cursor: default; }
+.vs-tree li.vs-folder { padding-left: 10px; color: var(--fg); }
+.vs-tree li.vs-file { padding-left: 30px; }
+.vs-tree li:hover { background: var(--hover); }
+.vs-tree li.on { background: var(--sel); outline: 1px solid var(--blue); outline-offset: -1px; }
+.vs-tree li span { overflow: hidden; text-overflow: ellipsis; }
+.vs-tree li.mod span { color: #e2c08d; }
+.vs-tree li b { margin-left: auto; color: #e2c08d; font-size: 11px; }
+.vs-fi { font-style: normal; color: #cbcb41; font-size: 11px; width: 16px; text-align: center; flex: none; }
+.vs-fi.dm { color: #519aba; } .vs-fi.on { color: #89d185; }
+.vs-search { display: flex; align-items: center; gap: 4px; margin: 4px 12px 6px; padding: 2px 6px; background: #313131; border: 1px solid #3c3c3c; border-radius: 2px; }
+.vs-search:focus-within { border-color: var(--blue); }
+.vs-search input { flex: 1; border: 0; outline: 0; background: none; color: var(--fg); height: 20px; }
+.vs-search span { color: var(--fg2); font-size: 11px; }
+.vs-results { list-style: none; margin: 0; padding: 0; }
+.vs-results li { padding: 3px 12px 3px 22px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vs-results li:hover { background: var(--hover); }
+.vs-results b { color: #4ec9b0; font-weight: 400; }
+.vs-ext { list-style: none; margin: 0; padding: 0; }
+.vs-ext li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+.vs-ext li:hover { background: var(--hover); }
+.vs-ext-ic { width: 38px; height: 38px; border-radius: 4px; flex: none; }
+.vs-ext div { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.vs-ext small { color: var(--fg2); }
+.vs-ext button { padding: 2px 8px; border-radius: 2px; background: var(--blue); color: #fff; font-size: 12px; }
+.vs-ext button.on { background: #3c3c3c; }
+/* Reused panels, made to fit the side bars. */
+.vs-side .info, .vs-side .rooms-col { display: flex; flex: 1; min-height: 0; margin: 0; border: 0; border-radius: 0; width: auto; position: static; transform: none; background: transparent; }
+.vs-side .info-head, .vs-side .rooms-head { display: none; }
+
+/* editor */
+.vs-main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--ed); }
+.vs-tabs { height: 35px; flex: none; display: flex; background: var(--bg0); overflow-x: auto; }
+.vs-tab { display: flex; align-items: center; gap: 6px; padding: 0 14px; font-size: 13px; white-space: nowrap; color: var(--fg2); border-right: 1px solid var(--bd); }
+.vs-tab.on { background: var(--ed); color: #fff; box-shadow: inset 0 1px 0 var(--blue); }
+.vs-dot { color: #e2c08d; font-size: 10px; }
+.vs-crumbs { height: 22px; flex: none; padding: 0 16px; font-size: 12px; color: var(--fg2); display: flex; align-items: center; }
+.vs-editor-wrap { flex: 1; min-height: 0; display: flex; }
+.vs-editor { flex: 1; min-width: 0; overflow: auto; outline: 0; padding-bottom: 12px; font: 14px/20px var(--mono); }
+.vs-line { position: relative; display: flex; min-height: 20px; }
+.vs-line .ln { width: 56px; flex: none; padding-right: 20px; text-align: right; color: #6e7681; user-select: none; }
+.vs-line code { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; color: #d4d4d4; padding-right: 16px; }
+.vs-msg:hover { background: #ffffff08; }
+.vs-msg.sel { background: var(--hover); box-shadow: inset 0 0 0 1px #3c3c3c; }
+.vs-msg.sel .ln { color: #cccccc; }
+.tk-c { color: #6a9955; }
+.tk-t { color: #b5cea8; }
+.tk-n { color: #4ec9b0; } .tk-n.tk-me { color: #9cdcfe; }
+.tk-p { color: #dcdcaa; }
+.tk-s { color: #ce9178; }
+.vs-msg.deleted code { opacity: .7; }
+.vs-reacts { margin-left: 10px; padding: 0 6px; border-radius: 3px; background: #2d2d30; font-size: 12px; }
+.vs-photo { display: block; max-height: 180px; max-width: min(360px, 100%); margin: 2px 0; border: 1px solid #3c3c3c; cursor: zoom-in; }
+.vs-sticker { display: inline-block; width: 64px; height: 64px; vertical-align: middle; }
+.vs-inline { display: inline-block; vertical-align: middle; font-family: 'Segoe UI', sans-serif; }
+.vs-inline .file-card { background: #2d2d30; }
+/* "CodeLens" actions at the end of the hovered/selected line */
+.vs-lens { position: absolute; right: 8px; top: -2px; display: none; gap: 2px; padding: 1px 3px; background: var(--bg1); border: 1px solid #454545; border-radius: 4px; font: 12px 'Segoe UI', sans-serif; z-index: 2; }
+.vs-msg:hover .vs-lens, .vs-msg.sel .vs-lens { display: flex; }
+.vs-lens button { padding: 1px 6px; border-radius: 3px; color: var(--fg2); }
+.vs-lens button:hover { background: #ffffff1a; color: #fff; }
+.vs-lens .em { padding: 1px 3px; }
+.caret { display: inline-block; width: 2px; height: 18px; background: #aeafad; vertical-align: middle; animation: vs-blink 1s steps(1) infinite; }
+@keyframes vs-blink { 50% { opacity: 0; } }
+.vs-minimap { width: 64px; flex: none; padding: 4px 6px; display: flex; flex-direction: column; gap: 2px; overflow: hidden; box-shadow: inset 1px 0 0 #ffffff0d; }
+.vs-minimap i { height: 2px; background: #5a5a5a; flex: none; }
+.vs-minimap i.c { background: #3e5a3a; } .vs-minimap i.mm-me { background: #3a5f7d; }
+
+/* panel (terminal) */
+.vs-panel { flex: none; height: 190px; display: flex; flex-direction: column; border-top: 1px solid var(--bd); background: var(--bg0); }
+.vs-ptabs { height: 35px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 10px; font-size: 11px; }
+.vs-ptabs button { padding: 6px 8px; color: var(--fg2); letter-spacing: .3px; }
+.vs-ptabs button:hover { color: #fff; }
+.vs-ptabs button.on { color: #fff; box-shadow: inset 0 -1px 0 var(--blue); }
+.vs-term { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 16px 6px; font: 13px/19px var(--mono); overflow: auto; }
+.vs-term-log { display: flex; flex-direction: column; }
+.vs-typing, .vs-typing-s { color: #e2c08d; font-style: italic; }
+.vs-term-input { display: flex; align-items: flex-start; gap: 8px; margin-top: 4px; }
+.vs-prompt { color: #89d185; white-space: nowrap; line-height: 26px; }
+.vs-term-input .composer-wrap { flex: 1; min-width: 0; position: relative; margin: 0; padding: 0; }
+.vs .composer { background: transparent; border: 0; box-shadow: none; border-radius: 0; padding: 0; min-height: 26px; align-items: center; }
+.vs .composer textarea { font: 13px/19px var(--mono); color: #d4d4d4; padding: 3px 0; caret-color: #aeafad; }
+.vs .composer .icon-btn { width: 24px; height: 24px; border-radius: 4px; color: var(--fg2); }
+.vs .composer .icon-btn:hover { background: #ffffff1a; }
+.vs .composer .send { width: 26px; height: 24px; border-radius: 4px; background: var(--blue); color: #fff; }
+.vs .composer .divider, .vs .typing-line { display: none; }
+.vs .composer-wrap .picker, .vs .composer-wrap .compose-bar, .vs .composer-wrap .pending, .vs .composer-wrap .uploads {
+  position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 20; margin: 0; background: var(--bg1); border: 1px solid #454545; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.6); color: var(--fg);
+}
+.vs .composer-wrap .compose-bar { right: 0; }
+.vs .composer-wrap .pending { padding: 6px; }
+.vs-out { flex: 1; overflow: auto; padding: 4px 16px; font: 13px/20px var(--mono); }
+.vs-out p { margin: 0; }
+.vs-link { color: #3794ff !important; text-decoration: underline; }
+
+/* status bar */
+.vs-status { height: 22px; flex: none; display: flex; align-items: center; gap: 12px; padding-right: 8px; background: var(--blue); color: #fff; font-size: 12px; white-space: nowrap; overflow: hidden; }
+.vs-status > span, .vs-status > button { display: flex; align-items: center; height: 100%; padding: 0 2px; }
+.vs-status > button:hover { background: #ffffff26; }
+.vs-remote { background: #16825d; padding: 0 10px !important; }
+.vs-typing-s { color: #fff; }
+
+@media (max-width: 760px) {
+  .vs-menus, .vs-layout, .vs-win, .vs-minimap, .vs-status > span:nth-child(n+5):not(.vs-grow) { display: none; }
+  .vs-side { position: absolute; left: 48px; top: 35px; bottom: 22px; z-index: 30; box-shadow: 4px 0 16px rgba(0,0,0,.5); }
+  .vs-second { left: auto; right: 0; }
+  .vs-body { position: relative; }
+}
