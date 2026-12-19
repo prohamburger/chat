@@ -25,6 +25,11 @@ async function chat(p: Person) {
     if (room) { app.view = 'chats'; emit('open', room); }
   } catch (e) { app.toast((e as Error).message); }
 }
+/** Unread messages in the direct chat with this friend. */
+function unreadOf(p: Person) {
+  const room = app.rooms.find((x) => x.dm === p.id);
+  return room ? app.unread[room.r] || 0 : 0;
+}
 async function unfriend(p: Person) {
   const ok = await app.ask({ title: 'Huỷ kết bạn với ' + p.name + '?', ok: 'Huỷ kết bạn', danger: true, input: false });
   if (ok) await account.removeFriend(p);
@@ -62,6 +67,7 @@ async function unfriend(p: Person) {
         <li v-for="p in account.friends" :key="p.id" class="friend" :data-friend="p.email" @click="chat(p)">
           <Avatar :name="p.name" :uid="'u_' + p.id" :size="40" />
           <span class="people-name">{{ p.name }}<small>{{ p.email }}</small></span>
+          <span v-if="unreadOf(p)" class="badge" data-test="badge" :title="unreadOf(p) + ' tin nhắn chưa đọc'">{{ unreadOf(p) > 99 ? '99+' : unreadOf(p) }}</span>
           <button class="icon-btn sm accent" title="Nhắn tin" @click.stop="chat(p)"><Icon name="chat" :size="18" /></button>
           <button class="icon-btn sm" title="Huỷ kết bạn" @click.stop="unfriend(p)"><Icon name="close" :size="18" /></button>
         </li>

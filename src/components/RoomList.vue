@@ -20,7 +20,8 @@ const items = computed(() =>
       const m = app.previewOf(room.r);
       const isCurrent = chat.current?.r === room.r;
       const last = isCurrent ? chat.messages[chat.messages.length - 1] || m : m;
-      return { room, last, at: Math.max(last?.ts || 0, room.t || 0), unread: app.unread[room.r] || 0, isCurrent };
+      // Ordered by the latest message (or when the room was added), never by opening it: clicking keeps its place.
+      return { room, last, at: Math.max(last?.ts || 0, room.c || 0), unread: app.unread[room.r] || 0, isCurrent };
     })
     .sort((a, b) => b.at - a.at),
 );

@@ -29,9 +29,9 @@ type Theme = 'light' | 'dark' | 'auto';
 export type Skin = 'basic' | 'code' | 'sheet' | 'jira';
 export const SKINS: { id: Skin; name: string; colors: [string, string] }[] = [
   { id: 'basic', name: 'Cơ bản', colors: ['#f8fafd', '#0b57d0'] },
-  { id: 'code', name: 'Code (tối)', colors: ['#1e1e1e', '#0078d4'] },
-  { id: 'sheet', name: 'Bảng tính', colors: ['#ffffff', '#107c41'] },
-  { id: 'jira', name: 'Dự án', colors: ['#f7f8f9', '#0c66e4'] },
+  { id: 'code', name: 'Visual Studio Code', colors: ['#1e1e1e', '#0078d4'] },
+  { id: 'sheet', name: 'Excel', colors: ['#ffffff', '#107c41'] },
+  { id: 'jira', name: 'Jira', colors: ['#f7f8f9', '#0c66e4'] },
 ];
 
 interface BeforeInstallPromptEvent extends Event { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> }
@@ -57,7 +57,7 @@ export const useAppStore = defineStore('app', () => {
   function upsertRoom(r: Partial<Room> & { r: string }): Room {
     const list = store.loadRooms(); // other tabs may have changed it
     const i = list.findIndex((x) => x.r === r.r);
-    if (i >= 0) list[i] = { ...list[i], ...r }; else list.unshift(r as Room);
+    if (i >= 0) list[i] = { ...list[i], ...r }; else list.unshift({ c: Date.now(), ...r } as Room);
     rooms.value = list;
     persistRooms();
     return list.find((x) => x.r === r.r)!;
@@ -94,7 +94,9 @@ export const useAppStore = defineStore('app', () => {
 
   function syncBackground(current: string) {
     currentRoom = current;
-    const want = new Map(rooms.value.filter((x) => x.k && x.r !== current).slice(0, BG_ROOMS_MAX).map((x) => [x.r, x]));
+    // Listen to the most recently active rooms (by last message or opening), not just the first ones stored.
+    const active = (x: Room) => Math.max(previewOf(x.r)?.ts || 0, x.t || 0, x.c || 0);
+    const want = new Map(rooms.value.filter((x) => x.k && x.r !== current).sort((a, b) => active(b) - active(a)).slice(0, BG_ROOMS_MAX).map((x) => [x.r, x]));
     for (const [r, b] of bgBuses) if (!want.has(r)) { b.close(); bgBuses.delete(r); }
     for (const [r, x] of want) {
       if (bgBuses.has(r)) continue;

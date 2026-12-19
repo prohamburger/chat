@@ -32,6 +32,8 @@ export interface Room {
   k: string; // room key (never sent to the server)
   name: string;
   t?: number; // last opened
+  /** When it was added to this device's list (orders rooms that have no messages yet). */
+  c?: number;
   renamedAt?: number;
   /** Direct chat: the other person's user id. */
   dm?: string;

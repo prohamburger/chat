@@ -146,6 +146,17 @@ test('unread badges, renames and reconnecting after going offline', async ({ bro
   await say(chi, 'tin ở phòng 2');
   await expect(binh.locator(`.room[data-room="${roomId(room2)}"] [data-test=badge]`)).toHaveText('1');
 
+  // The list is ordered by the latest message; opening a room never moves it.
+  const order = () => binh.locator('.room').evaluateAll((els) => els.map((e) => e.getAttribute('data-room')));
+  expect(await order()).toEqual([roomId(room2), roomId(room1)]);
+  await binh.click(`.room[data-room="${roomId(room2)}"]`);
+  await expect(binh.locator('.room.active')).toHaveAttribute('data-room', roomId(room2));
+  await expect(binh.locator(`.room[data-room="${roomId(room2)}"] [data-test=badge]`)).toHaveCount(0);
+  await binh.click(`.room[data-room="${roomId(room1)}"]`);
+  await expect(binh.locator('.room.active')).toHaveAttribute('data-room', roomId(room1));
+  await expect(status(binh)).toContainText('2 người đang online', { timeout: 15_000 });
+  expect(await order()).toEqual([roomId(room2), roomId(room1)]);
+
   await an.click('.chat-head [title="Đổi tên phòng"]');
   await answer(an, 'Hội bạn thân');
   await expect(binh.locator('[data-test=room-name]')).toHaveText('Hội bạn thân');
