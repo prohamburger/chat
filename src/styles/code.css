@@ -132,9 +132,15 @@
 .vs-term-input .composer-wrap { flex: 1; min-width: 0; position: relative; margin: 0; padding: 0; }
 .vs .composer { background: transparent; border: 0; box-shadow: none; border-radius: 0; padding: 0; min-height: 26px; align-items: center; }
 .vs .composer textarea { font: 13px/19px var(--mono); color: #d4d4d4; padding: 3px 0; caret-color: #aeafad; }
-.vs .composer .icon-btn { width: 24px; height: 24px; border-radius: 4px; color: var(--fg2); }
-.vs .composer .icon-btn:hover { background: #ffffff1a; }
-.vs .composer .send { width: 26px; height: 24px; border-radius: 4px; background: var(--blue); color: #fff; }
+/* A terminal line has no buttons: just the prompt and the caret (Enter sends). Tools sit in the panel's toolbar. */
+.vs form.composer .icon-btn, .vs form.composer .send { display: none; }
+.vs .composer.recording { gap: 10px; color: var(--fg); }
+.vs .composer.recording .icon-btn, .vs .composer.recording .send { width: 24px; height: 22px; border-radius: 3px; background: none; color: var(--fg2); }
+.vs .composer.recording .icon-btn:hover, .vs .composer.recording .send:hover { background: #ffffff1a; color: #fff; }
+.vs-ptools { display: flex; align-items: center; gap: 2px; }
+.vs-ptools button { width: 24px; height: 22px; padding: 0 !important; border-radius: 4px; display: grid; place-items: center; color: var(--fg2); }
+.vs-ptools button:hover { background: #ffffff1a; color: #fff; }
+.vs-tsep { width: 1px; height: 16px; margin: 0 4px; background: #3c3c3c; }
 .vs .composer .divider, .vs .typing-line { display: none; }
 .vs .composer-wrap .picker, .vs .composer-wrap .compose-bar, .vs .composer-wrap .pending, .vs .composer-wrap .uploads {
   position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 20; margin: 0; background: var(--bg1); border: 1px solid #454545; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.6); color: var(--fg);

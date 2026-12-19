@@ -22,6 +22,7 @@ import Avatar from './Avatar.vue';
 import ChatComposer from './ChatComposer.vue';
 import FileCard from './FileCard.vue';
 import FriendsPanel from './FriendsPanel.vue';
+import Icon from './Icon.vue';
 import InfoPanel from './InfoPanel.vue';
 import RichText from './RichText.vue';
 import VoicePlayer from './VoicePlayer.vue';
@@ -305,7 +306,15 @@ const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.jo
             <button @click="decor">BẢNG ĐIỀU KHIỂN GỠ LỖI</button>
             <button :class="{ on: panelTab === 'terminal' }" @click="panelTab = 'terminal'">TERMINAL</button>
             <span class="vs-grow" />
-            <span class="vs-muted">⌄ chat</span><button title="Ẩn" @click="panelOpen = false">✕</button>
+            <span class="vs-muted">⌄ chat</span>
+            <span class="vs-ptools">
+              <button title="Gửi tệp / ảnh" aria-label="Gửi tệp hoặc ảnh" data-test="vs-attach" @click="composer?.pick()"><Icon name="attach" :size="16" /></button>
+              <button title="Ghi âm tin nhắn thoại" aria-label="Ghi âm" @click="composer?.startRec()"><Icon name="mic" :size="16" /></button>
+              <button title="Emoji và sticker" aria-label="Emoji và sticker" data-test="vs-emoji" @click="panelTab = 'terminal'; composer?.toggleEmoji()"><Icon name="emoji" :size="16" /></button>
+              <button title="Gửi (Enter)" aria-label="Gửi" @click="composer?.send()"><Icon name="send" :size="16" /></button>
+              <i class="vs-tsep" />
+              <button title="Ẩn terminal" aria-label="Ẩn terminal" @click="panelOpen = false"><Icon name="close" :size="16" /></button>
+            </span>
           </div>
           <div v-show="panelTab === 'terminal'" class="vs-term">
             <div class="vs-term-log">
