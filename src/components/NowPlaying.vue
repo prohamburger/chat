@@ -1,19 +1,16 @@
 <script setup lang="ts">
 /**
  * The room's song as a compact bar under the header: cover, title, who chose it, playback
- * buttons (for the owner or the chooser) and progress. When listening, the YouTube frame
- * (MusicPlayer) hangs just below this bar.
+ * buttons (for the owner or the chooser) and progress. The video itself shows in the room
+ * info, under "Nghe nhạc chung".
  */
-import { computed, onUnmounted, ref, watch } from 'vue';
+import { computed, onUnmounted, ref } from 'vue';
 import { useAppStore } from '@/stores/app';
 import { useMusicStore } from '@/stores/music';
 import Icon from './Icon.vue';
 
 const music = useMusicStore();
 const app = useAppStore();
-const bar = ref<HTMLElement | null>(null);
-watch(bar, (el) => { music.anchor = el; });
-onUnmounted(() => { if (music.anchor === bar.value || !bar.value) music.anchor = null; });
 
 const now = computed(() => music.state.now);
 const at = ref(0);
@@ -34,7 +31,7 @@ function seekAt(e: MouseEvent) {
 </script>
 
 <template>
-  <div v-if="now" ref="bar" class="now-playing" data-test="now-playing" :data-v="now.v">
+  <div v-if="now" class="now-playing" data-test="now-playing" :data-v="now.v">
     <img class="np-cover" :class="{ on: music.state.play }" :src="`https://i.ytimg.com/vi/${now.v}/default.jpg`" alt="" />
     <div class="np-main">
       <div class="np-line">
@@ -54,7 +51,6 @@ function seekAt(e: MouseEvent) {
         <button class="icon-btn xs" title="Tới 10 giây" data-test="np-fwd" @click="jump(10)"><Icon name="forward" :size="18" /></button>
         <button class="icon-btn xs" title="Bài tiếp theo" data-test="np-skip" @click="music.skip()"><Icon name="skip" :size="18" /></button>
       </template>
-      <button v-if="music.listening" class="icon-btn xs" :title="music.dock === 'header' ? 'Đưa video xuống góc màn hình' : 'Đưa video về dưới thanh nhạc'" @click="music.setDock(music.dock === 'header' ? 'corner' : 'header')"><Icon name="pip" :size="16" /></button>
       <button class="np-listen" :class="{ on: music.listening }" data-test="np-listen" @click="music.listening = !music.listening">{{ music.listening ? 'Tắt' : 'Nghe cùng' }}</button>
     </div>
   </div>

@@ -3,7 +3,7 @@
  * "Nghe nhạc chung" in the room info: search YouTube (suggestions while typing, videos on
  * Enter) or paste a link, add to the room's queue, and see/manage what plays next.
  */
-import { computed, ref, watch } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import { SERVER_URL } from '@/config';
 import { useChatStore } from '@/stores/chat';
 import { useMusicStore, videoIdOf, type VideoInfo } from '@/stores/music';
@@ -11,6 +11,9 @@ import Icon from './Icon.vue';
 
 const music = useMusicStore();
 const open = ref(false);
+const videoSlot = ref<HTMLElement | null>(null);
+watch(videoSlot, (el) => { music.slot = el; });
+onUnmounted(() => { if (music.slot === videoSlot.value || !videoSlot.value) music.slot = null; });
 const chat = useChatStore();
 watch(() => chat.current?.r, () => { open.value = false; q.value = ''; results.value = []; note.value = ''; });
 const q = ref('');
@@ -85,6 +88,13 @@ const thumb = (v: string) => `https://i.ytimg.com/vi/${v}/default.jpg`;
 <template>
   <section class="info-sec music-sec" data-test="music">
     <h4><Icon name="music" :size="18" /> Nghe nhạc chung <small v-if="music.state.q.length">({{ music.state.q.length }} bài chờ)</small></h4>
+    <!-- the YouTube player (MusicPlayer) is laid over this slot -->
+    <div v-if="music.listening && music.state.now" ref="videoSlot" class="music-slot" data-test="music-slot" />
+    <p v-if="!music.playIsHere && music.playing.now" class="music-elsewhere" data-test="music-elsewhere">
+      <Icon name="music" :size="16" />
+      <span><b :title="music.playing.now.t">{{ music.playing.now.t }}</b><small>Đang nghe nhạc của {{ music.playRoomName }}</small></span>
+      <button class="link-btn" @click="music.stop()">Tắt</button>
+    </p>
 
     <div v-if="music.state.now" class="music-now">
       <img :src="thumb(music.state.now.v)" alt="" />
@@ -95,9 +105,12 @@ const thumb = (v: string) => `https://i.ytimg.com/vi/${v}/default.jpg`;
       <button v-if="music.canControl" class="icon-btn sm" :title="music.state.play ? 'Tạm dừng' : 'Phát tiếp'" @click="music.toggle()"><Icon :name="music.state.play ? 'pause' : 'play'" :size="18" /></button>
       <button v-if="music.canControl" class="icon-btn sm" title="Bài tiếp theo" @click="music.skip()"><Icon name="skip" :size="18" /></button>
     </div>
-    <button v-if="music.state.now" class="btn sm music-listen" :class="{ on: music.listening }" data-test="music-listen" @click="music.listening = !music.listening">
-      {{ music.listening ? '🔊 Đang nghe ở máy này · Tắt' : '🎧 Nghe cùng mọi người' }}
-    </button>
+    <div v-if="music.state.now" class="music-listen-row">
+      <button class="btn sm music-listen" :class="{ on: music.listening }" data-test="music-listen" @click="music.listening = !music.listening">
+        {{ music.listening ? 'Đang nghe · Tắt' : 'Nghe cùng mọi người' }}
+      </button>
+      <input v-if="music.listening" class="music-vol" type="range" min="0" max="100" :value="music.volume" title="Âm lượng (chỉ máy bạn)" aria-label="Âm lượng" @input="music.setVolume(Number(($event.target as HTMLInputElement).value))" />
+    </div>
 
     <button v-if="!open" class="invite-row" data-test="music-open" @click="start"><span>Phát nhạc</span><Icon name="music" :size="18" /></button>
     <div v-else class="music-search">

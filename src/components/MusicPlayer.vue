@@ -1,13 +1,12 @@
 <script setup lang="ts">
 /**
- * The room's shared song, played here in the official YouTube player (kept visible, as
- * YouTube's terms require) and kept in step with everyone: it follows the shared state and
- * corrects drift every two seconds. Shown once I chose "Nghe cùng".
+ * The shared song of the room I listen to, played here in the official YouTube player and kept
+ * in step with everyone: it follows the shared state and corrects drift every two seconds.
+ * Plays once I chose "Nghe cùng"; shown in that room's info, hidden (still playing) elsewhere.
  */
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { useAppStore } from '@/stores/app';
 import { useMusicStore } from '@/stores/music';
-import Icon from './Icon.vue';
 
 interface YTPlayer {
   loadVideoById(o: { videoId: string; startSeconds?: number }): void;
@@ -40,20 +39,37 @@ const now = computed(() => ps.value.now);
 const show = computed(() => !!now.value);
 const here = computed(() => music.playIsHere);
 const pos = () => music.position(ps.value);
-/** Under the header's music bar when docked there and the bar is on screen, else a corner. */
-const spot = ref<{ top: number; left: number } | null>(null);
-function place() {
-  const a = music.anchor;
-  if (!show.value || !here.value || music.dock !== 'header' || !a?.isConnected) { spot.value = null; return; }
-  const r = a.getBoundingClientRect();
-  if (!r.width) { spot.value = null; return; }
-  const left = Math.max(8, Math.min(r.left, window.innerWidth - 208));
-  if (spot.value?.top !== r.bottom + 6 || spot.value.left !== left) spot.value = { top: r.bottom + 6, left };
+/*
+ * The player is one element for the whole app (moving an iframe reloads it, and the music
+ * would stop): it is laid exactly over the empty slot in the room info ("Nghe nhạc chung"),
+ * clipped to the panel's scrolling area. No slot on screen (another room, info closed): it is
+ * moved off screen and keeps playing.
+ */
+interface Spot { top: number; left: number; width: number; height: number; clip: string }
+const spot = ref<Spot | null>(null);
+function scrollBox(el: HTMLElement): HTMLElement | null {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY;
+    if (o === 'auto' || o === 'scroll') return p;
+  }
+  return null;
 }
-const placer = setInterval(place, 300);
-window.addEventListener('resize', place);
-onUnmounted(() => { clearInterval(placer); window.removeEventListener('resize', place); });
-watch(() => [music.anchor, music.dock, show.value, here.value], () => setTimeout(place));
+function place() {
+  const s = music.slot;
+  if (!show.value || !here.value || !s?.isConnected) { if (spot.value) spot.value = null; return; }
+  const r = s.getBoundingClientRect();
+  if (!r.width || !r.height) { if (spot.value) spot.value = null; return; }
+  const box = scrollBox(s)?.getBoundingClientRect();
+  const cutTop = box ? Math.max(0, box.top - r.top) : 0;
+  const cutBottom = box ? Math.max(0, r.bottom - box.bottom) : 0;
+  const next = { top: r.top, left: r.left, width: r.width, height: r.height, clip: `inset(${cutTop}px 0 ${cutBottom}px 0 round 10px)` };
+  const o = spot.value;
+  if (!o || o.top !== next.top || o.left !== next.left || o.width !== next.width || o.height !== next.height || o.clip !== next.clip) spot.value = next;
+}
+let frame = 0;
+const follow = () => { place(); frame = requestAnimationFrame(follow); }; // keeps up with scrolling and panel animations
+watch(show, (v) => { cancelAnimationFrame(frame); if (v) follow(); else spot.value = null; }, { immediate: true });
+onUnmounted(() => cancelAnimationFrame(frame));
 let player: YTPlayer | null = null;
 let ready = false;
 let loadedId = '';
@@ -116,24 +132,14 @@ watch(() => [now.value?.id, ps.value.play, ps.value.pos, ps.value.at], () => syn
 watch(() => music.volume, (v) => { if (ready) player?.setVolume(v); });
 onUnmounted(destroy);
 
-const inCorner = computed(() => !spot.value);
-const style = computed(() => (spot.value ? { top: spot.value.top + 'px', left: spot.value.left + 'px' } : undefined));
+const style = computed(() => {
+  const s = spot.value;
+  return s ? { top: s.top + 'px', left: s.left + 'px', width: s.width + 'px', height: s.height + 'px', clipPath: s.clip } : undefined;
+});
 </script>
 
 <template>
-  <div v-if="show && now" class="music-float" :class="{ docked: !inCorner, shift: app.infoOpen && app.skin === 'basic' }" :style="style" data-test="music-player" :data-v="now.v">
-    <div v-if="!here" class="music-float-head" data-test="music-elsewhere" :title="now.t + ' · ' + music.playRoomName">
-      <Icon name="music" :size="14" /><span class="music-float-title"><b>{{ now.t }}</b><small>Nhạc của {{ music.playRoomName }}</small></span>
-    </div>
+  <div v-if="show && now" class="music-float" :class="{ off: !spot }" :style="style" :aria-hidden="!spot" data-test="music-player" :data-v="now.v" :data-shown="spot ? '1' : '0'">
     <div ref="host" class="music-frame" />
-    <div class="music-float-bar">
-      <template v-if="inCorner && here && music.canControl">
-        <button class="icon-btn xs" :title="music.state.play ? 'Tạm dừng cho cả phòng' : 'Phát tiếp cho cả phòng'" data-test="music-toggle" @click="music.toggle()"><Icon :name="music.state.play ? 'pause' : 'play'" :size="16" /></button>
-        <button class="icon-btn xs" title="Bài tiếp theo" data-test="music-skip" @click="music.skip()"><Icon name="skip" :size="16" /></button>
-      </template>
-      <input class="music-vol" type="range" min="0" max="100" :value="music.volume" title="Âm lượng (chỉ máy bạn)" aria-label="Âm lượng" @input="music.setVolume(Number(($event.target as HTMLInputElement).value))" />
-      <button v-if="music.anchor && here" class="icon-btn xs" :title="inCorner ? 'Đưa video về dưới thanh nhạc' : 'Đưa video xuống góc màn hình'" @click="music.setDock(inCorner ? 'header' : 'corner')"><Icon name="pip" :size="14" /></button>
-      <button class="icon-btn xs" title="Tắt nhạc ở máy tôi" aria-label="Tắt nhạc ở máy tôi" data-test="music-close" @click="music.stop()"><Icon name="close" :size="14" /></button>
-    </div>
   </div>
 </template>

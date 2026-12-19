@@ -111,11 +111,8 @@ export const useMusicStore = defineStore('music', () => {
   function stop() { app.musicRoom = ''; }
   /** Length of the song playing, once the player here knows it (0: unknown). */
   const duration = ref(0);
-  /** Where the video frame sits: under the header's music bar, or in a screen corner. */
-  const dock = ref<'header' | 'corner'>(localStorage.getItem('cn_music_dock') === 'corner' ? 'corner' : 'header');
-  function setDock(d: 'header' | 'corner') { dock.value = d; localStorage.setItem('cn_music_dock', d); }
-  /** The header's music bar, which the frame hangs below (none in layouts without it). */
-  const anchor = shallowRef<HTMLElement | null>(null);
+  /** The place in the room info ("Nghe nhạc chung") where the video shows; none: it plays hidden. */
+  const slot = shallowRef<HTMLElement | null>(null);
   const volume = ref(Number(localStorage.getItem('cn_vol') ?? 70));
   function setVolume(v: number) { volume.value = Math.min(100, Math.max(0, v)); localStorage.setItem('cn_vol', String(volume.value)); }
 
@@ -203,5 +200,5 @@ export const useMusicStore = defineStore('music', () => {
     return update((s) => (s.now?.id === id ? startNext(s) : null), true);
   }
 
-  return { state, ver, listening, stop, playing, playIsHere, playRoomName, duration, dock, setDock, anchor, volume, setVolume, ownerUid, isOwner, canRemove, canControl, canBump, position, add, remove, bump, toggle, seek, skip, ended };
+  return { state, ver, listening, stop, playing, playIsHere, playRoomName, duration, slot, volume, setVolume, ownerUid, isOwner, canRemove, canControl, canBump, position, add, remove, bump, toggle, seek, skip, ended };
 });
