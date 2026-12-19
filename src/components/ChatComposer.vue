@@ -38,6 +38,12 @@ watch(() => chat.editing, async (m) => {
 watch(() => chat.replyTo, async (r) => { if (r) { await nextTick(); box.value?.focus(); } });
 watch(() => chat.current?.r, () => { text.value = ''; clearPending(); stopRec(false); });
 
+const typingLine = computed(() => {
+  const n = chat.typingNames;
+  if (!n.length) return '';
+  return (n.length > 2 ? n.slice(0, 2).join(', ') + ' và ' + (n.length - 2) + ' người khác' : n.join(' và ')) + ' đang soạn tin…';
+});
+
 /* Pasted files wait above the input until the message is sent. */
 const pending = ref<{ file: File; url: string }[]>([]);
 function unpend(i: number) { URL.revokeObjectURL(pending.value[i].url); pending.value.splice(i, 1); }
@@ -127,6 +133,7 @@ defineExpose({ focus: () => box.value?.focus() });
 
 <template>
   <div class="composer-wrap">
+    <div v-if="typingLine" class="typing-line" data-test="typing-line" aria-live="polite"><i class="dots"><b /><b /><b /></i>{{ typingLine }}</div>
     <div v-if="chat.uploads.length" class="uploads">
       <div v-for="u in chat.uploads" :key="u.id" class="upload"><span>{{ u.name }}</span><i :style="{ width: Math.round(u.progress * 100) + '%' }" /></div>
     </div>

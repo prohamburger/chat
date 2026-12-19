@@ -213,3 +213,16 @@ test('two tabs of one browser are the same person', async ({ browser }) => {
   await binh.waitForTimeout(1500);
   await expect(status(binh)).toContainText('2 người đang online');
 });
+
+test('a line above the input shows who is typing', async ({ browser }) => {
+  const hash = roomHash('typing');
+  const an = await join(browser, 'An', hash);
+  const binh = await join(browser, 'Binh', hash);
+  await expect(status(an)).toContainText('2 người đang online', { timeout: 15_000 });
+  await binh.locator('[data-test=input]').pressSequentially('đang gõ');
+  await expect(an.locator('[data-test=typing-line]')).toHaveText('Binh đang soạn tin…');
+  await expect(binh.locator('[data-test=typing-line]')).toHaveCount(0); // never myself
+  await binh.press('[data-test=input]', 'Enter');
+  await expect(msg(an, 'đang gõ')).toBeVisible();
+  await expect(an.locator('[data-test=typing-line]')).toHaveCount(0);
+});

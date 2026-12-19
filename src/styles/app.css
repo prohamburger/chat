@@ -258,6 +258,7 @@ a { color: var(--accent); }
 .compose-bar div { flex: 1; min-width: 0; display: flex; flex-direction: column; color: var(--text); font-size: 12.5px; }
 .compose-bar span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .uploads { display: flex; flex-direction: column; gap: 6px; margin: 0 6px 8px; }
+.typing-line { margin: 0 12px 6px; font-size: 12.5px; color: var(--muted); font-style: italic; }
 .pending { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 6px 8px; }
 .pending-item { position: relative; width: 72px; height: 72px; border-radius: 10px; overflow: hidden; background: var(--panel-2); display: grid; place-items: center; }
 .pending-item img { width: 100%; height: 100%; object-fit: cover; }
