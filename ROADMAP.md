@@ -41,7 +41,7 @@ Phần khó nhất: **giữ mã hoá đầu-cuối khi có tài khoản**. Khoá
 ## Làm song song: nền tảng kỹ thuật
 
 - ✅ CI: lint, kiểm tra kiểu, unit test, e2e, build
-- ⬜ **Deploy tự động**: thêm secret `CLOUDFLARE_API_TOKEN` và `CLOUDFLARE_ACCOUNT_ID` vào GitHub. Hiện CI bỏ qua bước deploy, phải deploy tay bằng `npm run deploy`
+- ✅ **Deploy tự động**: mỗi lần push lên `main`, nếu kiểm tra đạt thì GitHub Actions tự deploy lên Cloudflare
 - ⬜ **Nâng giới hạn lưu trữ**: chuyển ảnh/tệp sang **R2** (miễn phí 10GB) để giữ lâu hơn và nhiều hơn mức hiện tại (40MB ảnh, 200MB tệp mỗi phòng)
 - ⬜ **Tên miền riêng** (ví dụ `chatnhanh.vn`), khoảng 250–400 nghìn đồng/năm
 - ⬜ **Theo dõi lỗi và lượng dùng**: cảnh báo khi gần chạm giới hạn gói miễn phí
