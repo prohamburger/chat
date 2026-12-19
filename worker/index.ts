@@ -14,12 +14,14 @@
  *   PUT  /api/room/<topic>/file/<id>?own=…   upload an encrypted file
  *   GET  /api/room/<topic>/file/<id>         download it
  *   /api/config, /api/auth/*, /api/me …       accounts, friends, room lists (worker/api.ts, D1)
+ *   /api/yt/suggest|search|info              YouTube lookups for listening together (worker/youtube.ts)
  */
 import { handleApi, type ApiEnv } from './api';
+import { handleYouTube, type YtEnv } from './youtube';
 
 export { ChatRoom } from './room';
 
-export interface Env extends ApiEnv {
+export interface Env extends ApiEnv, YtEnv {
   ROOMS: DurableObjectNamespace;
   ALLOWED_ORIGINS?: string;
   VAPID_PUBLIC_KEY?: string;
@@ -38,6 +40,7 @@ export default {
         ? Response.json({ key: env.VAPID_PUBLIC_KEY })
         : Response.json({ key: null });
     }
+    if (url.pathname.startsWith('/api/yt/')) return handleYouTube(req, url, env);
     const m = url.pathname.match(ROOM_PATH);
     if (!m) return url.pathname.startsWith('/api/') && !url.pathname.startsWith('/api/room/') ? handleApi(req, url, env) : new Response('Not found', { status: 404 });
     const isFile = !!m[2];

@@ -20,11 +20,14 @@
  *                                           `notify` = send push notifications for it
  *     {op:'redact', secret, seq?, blobs?}   delete my own event / blobs (sha256(secret) must match `own`)
  *     {op:'set', key, e}                    store a kv value and broadcast it
+ *     {op:'mset', ver, e, ref}              replace the music queue state if `ver` is the current version
  *     {op:'put', id, data, own?} / {op:'get', id}       small image blobs
  *     {op:'push-sub', device, sub} / {op:'push-unsub', device}
  *   server → client
  *     {op:'welcome', cid, peers} {op:'joined'|'left', cid}
- *     {op:'hist', events:[[seq, ts, e]...]} {op:'kv', items:[[key, ts, e]...]}, then {op:'synced', last, first}
+ *     {op:'hist', events:[[seq, ts, e]...]} {op:'kv', items:[[key, ts, e]...]} {op:'mstate', ver, ts, e},
+ *       then {op:'synced', last, first, now}   (now: server clock, to line up shared playback)
+ *     {op:'mstate', ver, ts, e} {op:'mres', ref, ok}   music queue changed / result of my mset
  *     {op:'older', events, first}
  *     {op:'ev', seq, ts, from, e}           seq only for kept events
  *     {op:'kvset', key, ts, e}
@@ -41,6 +44,7 @@ const OWN = /^[0-9a-f]{64}$/;
 const MAX_EVENT = 64 * 1024; // chars per published event
 const MAX_BLOB = 400 * 1024; // chars per image blob
 const MAX_KV = 4 * 1024;
+const MAX_MUSIC = 32 * 1024; // encrypted music queue state
 const KEEP_EVENTS = 10_000; // per room
 const KEEP_KV = 500;
 const KEEP_BLOB_BYTES = 40 * 1024 * 1024; // images, per room
@@ -75,6 +79,7 @@ export class ChatRoom extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, ts INTEGER NOT NULL, data TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS push (device TEXT PRIMARY KEY, sub TEXT NOT NULL, ts INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS music (id INTEGER PRIMARY KEY CHECK (id = 1), ver INTEGER NOT NULL, ts INTEGER NOT NULL, data TEXT NOT NULL);
     `);
     // Rooms created by the first server version lack the owner columns.
     for (const t of ['events', 'blobs']) {
@@ -191,6 +196,11 @@ export class ChatRoom extends DurableObject<Env> {
     flush(op === 'older');
   }
 
+  music(): { ver: number; ts: number; e: string } | null {
+    const row = this.sql.exec('SELECT ver, ts, data FROM music WHERE id = 1').toArray()[0];
+    return row ? { ver: Number(row.ver), ts: Number(row.ts), e: String(row.data) } : null;
+  }
+
   firstSeq(): number { return Number(this.sql.exec('SELECT COALESCE(MIN(seq), 0) AS s FROM events').one().s); }
   lastSeq(): number { return Number(this.sql.exec('SELECT COALESCE(MAX(seq), 0) AS s FROM events').one().s); }
 
@@ -222,8 +232,10 @@ export class ChatRoom extends DurableObject<Env> {
         if (!me.listen) {
           const items = this.sql.exec('SELECT key, ts, data FROM kv ORDER BY ts').toArray().map((r) => [r.key, r.ts, r.data]);
           if (items.length) reply({ op: 'kv', items });
+          const music = this.music();
+          if (music) reply({ op: 'mstate', ...music });
         }
-        return reply({ op: 'synced', last, first });
+        return reply({ op: 'synced', last, first, now: Date.now() });
       }
       case 'older': {
         const before = Number(m.before), limit = Math.min(Math.max(Number(m.limit) || 100, 1), 500);
@@ -270,6 +282,22 @@ export class ChatRoom extends DurableObject<Env> {
         this.sql.exec('INSERT OR REPLACE INTO kv (key, ts, data) VALUES (?, ?, ?)', m.key, ts, m.e);
         this.sql.exec('DELETE FROM kv WHERE key NOT IN (SELECT key FROM kv ORDER BY ts DESC LIMIT ?)', KEEP_KV);
         this.broadcast({ op: 'kvset', key: m.key, ts, e: m.e }, (x) => x.cid !== me.cid && !x.listen);
+        return;
+      }
+      case 'mset': {
+        // Shared music queue: one encrypted state, replaced only if the writer saw the latest version.
+        if (me.listen || typeof m.e !== 'string' || m.e.length > MAX_MUSIC || !Number.isInteger(m.ver)) return;
+        const ref = typeof m.ref === 'string' ? m.ref.slice(0, 20) : undefined;
+        const cur = this.music();
+        if ((cur?.ver || 0) !== m.ver) {
+          if (cur) reply({ op: 'mstate', ...cur });
+          return reply({ op: 'mres', ref, ok: false });
+        }
+        const next = { ver: (m.ver as number) + 1, ts: Date.now(), e: m.e };
+        this.sql.exec('INSERT OR REPLACE INTO music (id, ver, ts, data) VALUES (1, ?, ?, ?)', next.ver, next.ts, next.e);
+        this.broadcast({ op: 'mstate', ...next }, (x) => !x.listen);
+        reply({ op: 'mres', ref, ok: true });
+        await this.touch();
         return;
       }
       case 'put': {

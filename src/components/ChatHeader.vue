@@ -5,6 +5,7 @@ import { useAppStore } from '@/stores/app';
 import { useChatStore } from '@/stores/chat';
 import Avatar from './Avatar.vue';
 import Icon from './Icon.vue';
+import NowPlaying from './NowPlaying.vue';
 
 const app = useAppStore();
 const account = useAccountStore();
@@ -35,6 +36,7 @@ const sub = computed(() => {
         <span class="sep" />
         <button class="link-btn" data-test="invite" @click="emit('invite')"><Icon name="plus" :size="16" /> Mời thêm</button>
       </div>
+      <NowPlaying />
     </div>
     <div class="head-actions">
       <button class="icon-btn" title="Copy link mời" aria-label="Copy link mời" @click="emit('invite')"><Icon name="link" /></button>

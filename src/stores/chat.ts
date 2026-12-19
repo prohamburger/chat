@@ -49,6 +49,8 @@ export const useChatStore = defineStore('chat', () => {
   const uploads = ref<Upload[]>([]);
   const missingImages = reactive(new Set<string>());
   const bus = shallowRef<ServerBus | null>(null);
+  /** Latest shared music state of this room (decrypted, unchecked; see stores/music.ts). */
+  const music = shallowRef<{ ver: number; value: unknown } | null>(null);
 
   const typingTimers = new Map<string, ReturnType<typeof setTimeout>>();
   const orphans = new Map<string, (() => void)[]>(); // ops on messages we have not loaded (yet)
@@ -80,6 +82,7 @@ export const useChatStore = defineStore('chat', () => {
   function leave() {
     bus.value?.close();
     bus.value = null;
+    music.value = null;
     clearPresence();
     for (const k of Object.keys(seen)) delete seen[k];
     orphans.clear();
@@ -158,6 +161,9 @@ export const useChatStore = defineStore('chat', () => {
         const s = v as SeenMark;
         if (!key.startsWith('seen:') || !s || typeof s.uid !== 'string' || s.uid === identity.uid) return;
         seen[s.uid] = { uid: clean(s.uid, 40), name: clean(s.name, 40) || 'Ẩn danh', ts: Number(s.ts) || 0 };
+      },
+      onMusic(v, ver) {
+        if (bus.value === b) music.value = { ver, value: v };
       },
     }, { after: cursor, tail: FIRST_SYNC_EVENTS });
     bus.value = b;
@@ -464,7 +470,7 @@ export const useChatStore = defineStore('chat', () => {
 
   return {
     current, messages, peers, typing, seen, status, replyTo, editing, searchQ, unreadHere, uploads, missingImages,
-    loadingOlder, hasOlder, onlineCount, people, typingNames, bus,
+    loadingOlder, hasOlder, onlineCount, people, typingNames, bus, music,
     enterRoom, leave, sayBye, sendText, sendSticker, sendAttachments, sendVoice, startEdit, recall, toggleReact,
     setReply, rename, announceName, sendTyping, markSeen, loadOlder, ensureImage, attachmentUrl, clearUnreadHere,
   };

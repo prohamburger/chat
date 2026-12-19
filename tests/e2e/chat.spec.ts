@@ -237,3 +237,56 @@ test('a line above the input shows who is typing', async ({ browser }) => {
   await expect(msg(an, 'đang gõ')).toBeVisible();
   await expect(an.locator('[data-test=typing-line]')).toHaveCount(0);
 });
+
+test('listening together: a shared YouTube queue, first come first played', async ({ browser }) => {
+  const hash = roomHash('music');
+  const an = await join(browser, 'An', hash);
+  const binh = await join(browser, 'Binh', hash);
+  await expect(status(an)).toContainText('2 người đang online', { timeout: 15_000 });
+  const openMusic = async (p: Page) => {
+    if (!(await p.locator('[data-test=music]').isVisible())) await p.click('[data-test=info]');
+    await p.click('[data-test=music-open]');
+  };
+  const addLink = async (p: Page, v: string) => {
+    await p.fill('[data-test=music-q]', 'https://youtu.be/' + v);
+    await p.locator('[data-test=music-add]').click();
+    await expect(p.locator('[data-test=music-q]')).toHaveValue('');
+  };
+  const queue = (p: Page) => p.locator('[data-test=music-queue] li').evaluateAll((els) => els.map((e) => e.getAttribute('data-v') || ''));
+  const [A, B, C] = ['dQw4w9WgXcQ', '9bZkp7q19f0', 'kJQP7kiw5Fk'];
+
+  await openMusic(an);
+  await openMusic(binh);
+  await addLink(an, A); // nothing playing: it starts at once, for everybody
+  await expect(binh.locator('[data-test=now-playing]')).toHaveAttribute('data-v', A);
+  await expect(binh.locator('[data-test=np-listen]')).toHaveText('Nghe cùng');
+
+  // Two people add at the same moment: both land in the queue.
+  await Promise.all([addLink(binh, B), addLink(an, C)]);
+  await expect.poll(async () => (await queue(an)).sort()).toEqual([B, C].sort());
+  expect(await queue(binh)).toEqual(await queue(an));
+
+  // Move the last one up, then remove one; everybody sees the same queue.
+  const [first, second] = await queue(an);
+  await an.locator(`[data-test=music-queue] li[data-v="${second}"] [data-test=music-bump]`).click();
+  await expect.poll(() => queue(binh)).toEqual([second, first]);
+  if (process.env.SKIN_SHOTS) {
+    await an.fill('[data-test=music-q]', 'son tung');
+    await expect(an.locator('.music-suggest li').first()).toBeVisible();
+    await an.waitForTimeout(1500); // let the YouTube player draw
+    await an.screenshot({ path: `${process.env.SKIN_SHOTS}/music.png` });
+    await binh.screenshot({ path: `${process.env.SKIN_SHOTS}/music-binh.png` });
+    await an.fill('[data-test=music-q]', '');
+  }
+  await binh.locator(`[data-test=music-queue] li[data-v="${first}"] [data-test=music-remove]`).click();
+  await expect.poll(() => queue(an)).toEqual([second]);
+
+  // Skip: the next song plays for everybody and leaves the queue.
+  await an.locator('.music-now [title="Bài tiếp theo"]').click();
+  await expect(binh.locator('[data-test=now-playing]')).toHaveAttribute('data-v', second);
+  await expect(binh.locator('[data-test=music-queue]')).toHaveCount(0);
+
+  // Someone joining later gets the same state.
+  const chi = await join(browser, 'Chi', hash);
+  await expect(chi.locator('[data-test=now-playing]')).toHaveAttribute('data-v', second, { timeout: 15_000 });
+});

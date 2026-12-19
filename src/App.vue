@@ -20,6 +20,7 @@ import FriendsPanel from './components/FriendsPanel.vue';
 import InfoPanel from './components/InfoPanel.vue';
 import KeysDialog from './components/KeysDialog.vue';
 import LightBox from './components/LightBox.vue';
+import MusicPlayer from './components/MusicPlayer.vue';
 import LoginDialog from './components/LoginDialog.vue';
 import MessageList from './components/MessageList.vue';
 import NavRail from './components/NavRail.vue';
@@ -207,6 +208,7 @@ watch(() => app.rooms.map((x) => x.r).join(), () => { if (chat.current) app.sync
   <KeysDialog />
   <AccountDialog />
   <AppDialog />
+  <MusicPlayer />
   <ToastBar />
   <LightBox />
 </template>

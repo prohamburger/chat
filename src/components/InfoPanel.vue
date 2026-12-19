@@ -9,6 +9,7 @@ import { useChatStore } from '@/stores/chat';
 import Avatar from './Avatar.vue';
 import FileCard from './FileCard.vue';
 import FriendPicker from './FriendPicker.vue';
+import MusicSection from './MusicSection.vue';
 import Icon from './Icon.vue';
 import VoicePlayer from './VoicePlayer.vue';
 import type { Room } from '@/types';
@@ -118,6 +119,7 @@ const counts = computed(() => ({ img: images.value.length, file: files.value.len
         <p>{{ members.length }} thành viên · {{ chat.onlineCount }} online</p>
         <p v-if="isOwner" class="owner-tag"><Icon name="crown" :size="16" /> Bạn là chủ phòng</p>
       </div>
+      <MusicSection />
       <section v-if="isOwner && waiting.length" class="info-sec" data-test="join-requests">
         <h4><Icon name="personAdd" :size="18" /> Xin vào phòng <small>({{ waiting.length }})</small></h4>
         <ul class="members">

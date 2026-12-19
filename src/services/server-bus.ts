@@ -24,6 +24,8 @@ export interface BusHandlers {
   /** History replay finished. `first` is the oldest seq the server still has. */
   onSynced?(cursor: number | null, first: number): void;
   onKv?(key: string, value: unknown): void;
+  /** The room's shared music state changed (or arrived on joining). */
+  onMusic?(value: unknown, ver: number): void;
 }
 
 export interface BusOptions {
@@ -56,6 +58,9 @@ export function createServerBus(r: string, k: string, h: BusHandlers, opts: BusO
   const queue: object[] = []; // kept events / blobs written while offline
   const blobWaiters = new Map<string, ((v: string | null) => void)[]>();
   const acks = new Map<string, (seq: number) => void>();
+  const musicAcks = new Map<string, (ok: boolean) => void>();
+  let musicVer = 0;
+  let clockSkew = 0; // server clock − ours, from the last sync
   const pending = new Map<string, object>(); // kept events sent but not acknowledged yet
   let olderWaiter: ((r: { count: number; first: number }) => void) | null = null;
   let pushSub: PushSubscriptionJSON | null = null;
@@ -157,7 +162,20 @@ export function createServerBus(r: string, k: string, h: BusHandlers, opts: BusO
         if (v) h.onKv?.(m.key as string, v);
         return;
       }
+      case 'mstate': {
+        const ver = Number(m.ver) || 0;
+        if (ver < musicVer) return;
+        musicVer = ver;
+        const v = await decrypt(m.e as string);
+        return h.onMusic?.(v, ver);
+      }
+      case 'mres': {
+        const f = musicAcks.get(m.ref as string);
+        if (f) { musicAcks.delete(m.ref as string); f(!!m.ok); }
+        return;
+      }
       case 'synced':
+        if (Number.isFinite(m.now)) clockSkew = (m.now as number) - Date.now();
         bump(m.last as number);
         if (cursor === null) cursor = m.last as number;
         first = Number(m.first) || 0;
@@ -220,6 +238,23 @@ export function createServerBus(r: string, k: string, h: BusHandlers, opts: BusO
       if (closed || listen) return;
       out({ op: 'set', key, e: await seal((await keys).key, value) }, false);
     },
+    /**
+     * Replace the room's music state, built on version `ver`. Resolves false if someone
+     * changed it first (the newer state has then already arrived through onMusic).
+     */
+    async musicSet(ver: number, value: unknown): Promise<boolean> {
+      if (closed || listen || !synced) return false;
+      const ref = randId(8);
+      const done = new Promise<boolean>((res) => {
+        musicAcks.set(ref, res);
+        setTimeout(() => { if (musicAcks.delete(ref)) res(false); }, 10000);
+      });
+      raw({ op: 'mset', ver, ref, e: await seal((await keys).key, value) });
+      return done;
+    },
+    musicVersion: () => musicVer,
+    /** Our estimate of the server's clock, in ms. */
+    serverNow: () => Date.now() + clockSkew,
     /** Delete my own event/blobs on the server (needs the ownership secret). */
     redact(secret: string, seq?: number, blobs: string[] = []) {
       out({ op: 'redact', secret, seq, blobs }, true);
