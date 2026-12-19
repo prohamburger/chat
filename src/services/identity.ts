@@ -1,9 +1,8 @@
 /**
- * Who this tab is.
- *  - uid: one per tab (sessionStorage survives reloads of the same tab), so
- *    several tabs in one browser are separate members.
- *  - secret: per tab too; proves "this message is mine" to the server (recall).
- *  - device: one per browser (localStorage); push notifications are per device.
+ * Who I am. Every tab of a browser is the same person.
+ *  - uid: one per browser (localStorage); signed in, one per account.
+ *  - secret: proves "this message is mine" to the server (recall).
+ *  - device: one per browser; push notifications are per device.
  */
 import { randId } from '@/lib/text';
 import { hex, sha256 } from '@/lib/crypto';
@@ -20,32 +19,14 @@ export async function useAccountIdentity(userId: string, accountKey: string) {
   identity.account = true;
 }
 
-export function initIdentity(onUidChange: () => void) {
-  identity.uid = sessionStorage.getItem('cn_uid') || '';
-  identity.secret = sessionStorage.getItem('cn_sec') || '';
-  identity.device = localStorage.getItem('cn_device') || '';
-  if (!identity.uid) { identity.uid = randId(12); sessionStorage.setItem('cn_uid', identity.uid); }
-  if (!identity.secret) { identity.secret = randId(24); sessionStorage.setItem('cn_sec', identity.secret); }
-  if (!identity.device) { identity.device = randId(16); localStorage.setItem('cn_device', identity.device); }
-
-  // "Duplicate tab" copies sessionStorage: the newer tab takes a fresh identity.
-  if (!('BroadcastChannel' in window)) return;
-  const chan = new BroadcastChannel('cn_uid');
-  const born = Date.now() + Math.random();
-  chan.onmessage = (e) => {
-    if (identity.account) return; // an account is one person in every tab
-    const d = e.data || {};
-    if (d.uid !== identity.uid) return;
-    if (d.q) chan.postMessage({ uid: identity.uid, born });
-    else if (d.born < born) {
-      identity.uid = randId(12);
-      identity.secret = randId(24);
-      sessionStorage.setItem('cn_uid', identity.uid);
-      sessionStorage.setItem('cn_sec', identity.secret);
-      onUidChange();
-    }
-  };
-  chan.postMessage({ uid: identity.uid, q: 1 });
+export function initIdentity() {
+  // Older versions kept a guest identity per tab (sessionStorage): carry it over once.
+  identity.uid = localStorage.getItem('cn_uid') || sessionStorage.getItem('cn_uid') || randId(12);
+  identity.secret = localStorage.getItem('cn_sec') || sessionStorage.getItem('cn_sec') || randId(24);
+  identity.device = localStorage.getItem('cn_device') || randId(16);
+  localStorage.setItem('cn_uid', identity.uid);
+  localStorage.setItem('cn_sec', identity.secret);
+  localStorage.setItem('cn_device', identity.device);
 }
 
 /** Secret for one of my messages; the server stores only its hash (`own`). */

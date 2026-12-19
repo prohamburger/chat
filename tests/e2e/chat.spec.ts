@@ -196,3 +196,20 @@ test('a room with eight people: everybody gets every message once', async ({ bro
     await expect(p.locator('.msg .text', { hasText: /^xin chào từ/ })).toHaveCount(8);
   }
 });
+
+test('two tabs of one browser are the same person', async ({ browser }) => {
+  const hash = roomHash('tabs');
+  const an = await join(browser, 'An', hash);
+  const an2 = await an.context().newPage();
+  await an2.goto('./' + hash);
+  const binh = await join(browser, 'Binh', hash);
+  await expect(status(binh)).toContainText('2 người đang online', { timeout: 15_000 });
+  await expect(status(an)).toContainText('2 người đang online');
+  await say(an, 'gửi từ tab 1');
+  await expect(an2.locator('.msg.mine', { hasText: 'gửi từ tab 1' })).toBeVisible();
+  await expect(binh.locator('.msg:not(.mine)', { hasText: 'gửi từ tab 1' })).toBeVisible();
+  // Closing one tab keeps the person online.
+  await an2.close();
+  await binh.waitForTimeout(1500);
+  await expect(status(binh)).toContainText('2 người đang online');
+});

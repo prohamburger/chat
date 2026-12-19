@@ -56,9 +56,10 @@ export const useChatStore = defineStore('chat', () => {
   let seenTimer: ReturnType<typeof setTimeout> | undefined;
 
   const hasOlder = computed(() => firstSeq.value > 0 && Number.isFinite(minEventSeq.value) && minEventSeq.value > firstSeq.value);
-  const onlineCount = computed(() => peers.size + 1);
-  const people = computed(() => [...new Map([...peers.values()].map((p) => [p.uid, p])).values()].sort((a, b) => a.name.localeCompare(b.name, 'vi')));
-  const typingNames = computed(() => [...typing].map((cid) => peers.get(cid)?.name).filter(Boolean) as string[]);
+  // A person may be here on several connections (tabs, devices): count each person once, never myself.
+  const people = computed(() => [...new Map([...peers.values()].filter((p) => p.uid !== identity.uid).map((p) => [p.uid, p])).values()].sort((a, b) => a.name.localeCompare(b.name, 'vi')));
+  const onlineCount = computed(() => people.value.length + 1);
+  const typingNames = computed(() => [...new Set([...typing].map((cid) => peers.get(cid)).filter((p) => p && p.uid !== identity.uid).map((p) => p!.name))]);
 
   const find = (id: string) => messages.value.find((m) => m.id === id);
 
@@ -166,8 +167,6 @@ export const useChatStore = defineStore('chat', () => {
     function onHello(d: unknown, uid: string, cid: string | null) {
       const h = d as Record<string, unknown>;
       if (!cid || !h || clean(h.uid, 40) !== uid) return;
-      // Same person on a new connection (they reconnected; the old socket may linger on the server).
-      for (const [c, p] of peers) if (p.uid === uid && c !== cid) forgetPeer(c);
       const isNew = !peers.has(cid);
       peers.set(cid, { uid, name: clean(h.name, 40) || 'Ẩn danh' });
       account.noteAvatar(uid, h.av);

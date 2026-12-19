@@ -106,7 +106,7 @@ watch(() => app.rooms, (r) => shareRoomsWithWorker(r), { deep: true });
 
 onMounted(async () => {
   const reenter = () => { if (chat.current) chat.enterRoom(chat.current.r, chat.current.k); };
-  initIdentity(reenter);
+  initIdentity();
   // Signed in: become the account's identity and bring its rooms before opening one.
   account.setIdentityChangeHandler(reenter);
   account.setMovedHandler((from, to) => { if (chat.current?.r === from) openRoom(to); });
@@ -125,7 +125,11 @@ onMounted(async () => {
     else { const r = randId(10); account.markCreated(r); openRoom({ r, k: randId(16), name: undefined }); }
   }
   addEventListener('hashchange', fromHash);
-  addEventListener('storage', (e) => { if (e.key === 'cn_rooms' || e.key === 'cn_unread') app.reloadFromStorage(); });
+  addEventListener('storage', (e) => {
+    if (e.key === 'cn_rooms' || e.key === 'cn_unread') app.reloadFromStorage();
+    // Same person in another tab changed their name.
+    if (e.key === 'cn_name' && e.newValue && e.newValue !== app.myName) { app.myName = e.newValue; chat.announceName(); }
+  });
   const back = () => { if (isViewing()) chat.clearUnreadHere(); };
   addEventListener('focus', back);
   document.addEventListener('visibilitychange', back);

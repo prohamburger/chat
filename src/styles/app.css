@@ -408,6 +408,79 @@ a { color: var(--accent); }
   .shell, .app.info-open .shell { grid-template-columns: 290px minmax(0, 1fr); }
   .rail { display: none; }
 }
+/* ---------- Google-style buttons (Material Design 3) ----------
+   Pill shapes, 14px/500 labels, and a "state layer": a tint of the
+   button's own colour (8% on hover, 12% when pressed). */
+:root { --outline: color-mix(in srgb, var(--text) 42%, transparent); --tonal: var(--accent-soft); --on-tonal: var(--accent-2); }
+:root[data-theme='dark'] { --on-tonal: #cfe0ff; }
+.btn, .icon-btn, .link-btn, .round-add, .rail-btn, .tool, .send, .leave, .invite-row, .me, .room-del,
+.theme-switch button, .col-tabs button, .picker-tabs button, .chips button, .react {
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color .15s ease, box-shadow .15s ease, color .15s ease, border-color .15s ease;
+}
+:is(.btn, .icon-btn, .link-btn, .round-add, .rail-btn, .tool, .send, .leave, .invite-row, .me, .room-del, .theme-switch button, .col-tabs button, .picker-tabs button, .chips button):focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+
+/* Filled (main action) */
+.btn { height: 40px; padding: 0 24px; border-radius: 20px; background: var(--accent); color: #fff; font-size: 14px; font-weight: 500; letter-spacing: .1px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn:hover { background: color-mix(in srgb, var(--accent) 92%, #fff); box-shadow: 0 1px 2px rgba(0,0,0,.3), 0 1px 3px 1px rgba(0,0,0,.15); }
+.btn:active { background: color-mix(in srgb, var(--accent) 88%, #fff); box-shadow: none; }
+.btn.danger { background: var(--danger); }
+.btn.danger:hover { background: color-mix(in srgb, var(--danger) 92%, #fff); }
+/* Outlined (secondary action) */
+.btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--outline); }
+.btn.ghost:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); box-shadow: none; }
+.btn.ghost:active { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.btn.sm { height: 32px; padding: 0 16px; border-radius: 16px; font-size: 13px; }
+.btn.wide { width: 100%; }
+.btn:disabled, .btn:disabled:hover { background: color-mix(in srgb, var(--text) 12%, transparent); color: color-mix(in srgb, var(--text) 38%, transparent); border-color: transparent; box-shadow: none; opacity: 1; cursor: default; }
+.btn.ghost:disabled { background: transparent; border-color: color-mix(in srgb, var(--text) 12%, transparent); }
+
+/* Text buttons */
+.link-btn { height: 36px; padding: 0 12px; margin: 0 -12px; border-radius: 18px; font-size: 14px; font-weight: 500; letter-spacing: .1px; }
+.link-btn:hover, .leave:hover, .invite-row:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+.link-btn:active, .leave:active, .invite-row:active { background: color-mix(in srgb, currentColor 12%, transparent); }
+.leave { border-radius: 20px; font-weight: 500; letter-spacing: .1px; }
+.invite-row { padding: 9px 12px; margin: 0 -12px; width: calc(100% + 24px); border-radius: 20px; }
+.invite-row + .invite-row { margin-top: 2px; }
+
+/* Icon buttons: round, tinted state layer */
+.icon-btn, .tool, .send, .room-del { border-radius: 50%; }
+.icon-btn:hover, .tool:hover, .room-del:hover, .me:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+.icon-btn:active, .tool:active, .me:active { background: color-mix(in srgb, currentColor 12%, transparent); }
+.icon-btn.sm { width: 32px; height: 32px; border-radius: 50%; }
+.tool { width: 32px; height: 32px; }
+.send:not(:disabled):hover { background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--accent); }
+.send:not(:disabled):active { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+/* New room: tonal "FAB" */
+.round-add { border: 0; border-radius: 14px; background: var(--tonal); color: var(--on-tonal); width: 44px; height: 44px; }
+.round-add:hover { background: color-mix(in srgb, var(--on-tonal) 12%, var(--tonal)); color: var(--on-tonal); box-shadow: 0 1px 2px rgba(0,0,0,.3), 0 1px 3px 1px rgba(0,0,0,.15); }
+
+/* Navigation rail: pill indicator behind the icon */
+.rail-btn { width: 56px; height: 32px; border-radius: 16px; margin: 6px 0; }
+.rail-btn:hover { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
+.rail-btn.active { background: var(--tonal); color: var(--on-tonal); }
+.rail-btn.active::before { display: none; }
+.rail-btn .dot-badge { right: 12px; top: 2px; }
+.theme-switch { border-radius: 24px; padding: 4px; }
+.theme-switch button { border-radius: 50%; }
+.theme-switch button.active { background: var(--tonal); color: var(--on-tonal); box-shadow: none; }
+
+/* Segmented buttons (Chats / Friends on phones) */
+.col-tabs { padding: 0; gap: 0; border: 1px solid var(--outline); border-radius: 20px; background: transparent; overflow: hidden; }
+.col-tabs button { height: 40px; border-radius: 0; font-size: 14px; font-weight: 500; color: var(--text); }
+.col-tabs button + button { border-left: 1px solid var(--outline); }
+.col-tabs button:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.col-tabs button.active { background: var(--tonal); color: var(--on-tonal); box-shadow: none; }
+.col-tabs button.active::before { content: '✓ '; }
+
+/* Filter chips (shared media tabs, emoji / sticker tabs) */
+.picker-tabs button, .chips button { height: 32px; padding: 0 16px; border-radius: 8px; background: transparent; border: 1px solid var(--outline); color: var(--text-2); font-size: 13px; font-weight: 500; }
+.picker-tabs button:hover, .chips button:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.picker-tabs button.active, .chips button.active { background: var(--tonal); border-color: transparent; color: var(--on-tonal); }
+
 @media (max-width: 760px) {
   .col-tabs { display: flex; }
   .login-btn span { display: none; }
