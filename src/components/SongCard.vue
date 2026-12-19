@@ -60,9 +60,13 @@ const names = (list: { n: string }[]) => list.map((x) => x.n).join(', ');
 
 <template>
   <div class="song-card" :class="{ gold }" data-test="song-card" :data-v="song.v">
-    <span v-if="gold" class="sc-badge" data-test="song-gold">★ Bài hát 5 sao</span>
+    <span v-if="gold" class="sc-badge" data-test="song-gold">★ Đĩa vàng · 5 sao</span>
     <div class="sc-top">
-      <img class="sc-cover" :src="`https://i.ytimg.com/vi/${song.v}/mqdefault.jpg`" alt="" />
+      <!-- a 5-star song is a gold record: its cover becomes the label, spinning while it plays -->
+      <span v-if="gold" class="sc-disc" :class="{ spin: isNow && music.state.play }" data-test="song-disc">
+        <img :src="`https://i.ytimg.com/vi/${song.v}/mqdefault.jpg`" alt="" />
+      </span>
+      <img v-else class="sc-cover" :src="`https://i.ytimg.com/vi/${song.v}/mqdefault.jpg`" alt="" />
       <div class="sc-main">
         <span class="sc-tag">{{ tag }}</span>
         <a class="sc-title" :href="link" target="_blank" rel="noopener noreferrer" :title="song.t + ' · mở trên YouTube'" data-test="song-link" @click.stop>{{ song.t }}</a>
