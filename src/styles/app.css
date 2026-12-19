@@ -360,3 +360,9 @@ a { color: var(--accent); }
   .picker { left: 10px; }
   .head-actions .icon-btn:first-child { display: none; }
 }
+
+/* iOS Safari zooms into any focused field under 16px and stays zoomed, hiding the send button. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (hover: none), (pointer: coarse) {
+  input, textarea, select, .search input, .composer textarea, .dlg input { font-size: 16px; }
+}
