@@ -352,9 +352,9 @@ test('listening together: a shared YouTube queue, first come first played', asyn
   await expect(card(an, A).locator('[data-test=song-link]')).toHaveAttribute('href', 'https://www.youtube.com/watch?v=' + A);
   // Enough "yes" again while it plays: it plays once more after this time, not cut short.
   await card(an, A).locator('[data-test=song-yes]').click(); // take my vote back…
-  await expect(card(chi, A).locator('[data-test=song-vote-note]')).toContainText('để phát lại sau bài này');
+  await expect(card(chi, A).locator('[data-test=song-vote-note]')).toHaveAttribute('title', /để phát lại sau bài này/);
   await card(an, A).locator('[data-test=song-yes]').click(); // …and give it again: 2 of 2
-  await expect(card(chi, A).locator('[data-test=song-vote-note]')).toContainText('sẽ phát lại lần nữa (vị trí 1');
+  await expect(card(chi, A).locator('[data-test=song-vote-note]')).toContainText('↻ #1');
   await expect(an.locator('[data-test=now-playing]')).toHaveAttribute('data-v', A);
   await expect(an.locator('[data-test=now-playing]')).toContainText('1 bài chờ');
   if (process.env.SKIN_SHOTS) {
