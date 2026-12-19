@@ -85,10 +85,10 @@ test('choosing a skin; special skins put every message on the left', async ({ br
   if (process.env.SKIN_SHOTS) await an.screenshot({ path: `${process.env.SKIN_SHOTS}/code-emoji.png` });
   await an.click('[data-test=vs-emoji]');
   await binh.locator('[data-test=input]').pressSequentially('gõ tiếp');
-  await expect(an.locator('.vs [data-test=typing-line]').first()).toContainText('Binh đang soạn tin');
+  await expect(an.locator('.vs [data-test=typing-line]').first()).toContainText('Binh is typing');
   if (process.env.SKIN_SHOTS) await an.screenshot({ path: `${process.env.SKIN_SHOTS}/code.png` });
-  await an.click('[data-menu="Tệp"]');
+  await an.click('[data-menu="File"]');
   if (process.env.SKIN_SHOTS) await an.screenshot({ path: `${process.env.SKIN_SHOTS}/code-menu.png` });
-  await an.click('[data-item="Về giao diện cơ bản"]');
+  await an.click('[data-item="Switch to Basic Theme"]');
   await expect(an.locator('html')).toHaveAttribute('data-skin', 'basic');
 });

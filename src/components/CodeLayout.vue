@@ -49,52 +49,52 @@ type Item = { label: string; key?: string; run?: () => void; off?: boolean } | '
 const menuOpen = ref<string | null>(null);
 function decor() { app.toast('Mục này chỉ để trang trí'); }
 const MENUS = computed<Record<string, Item[]>>(() => ({
-  'Tệp': [
-    { label: 'Phòng mới', key: 'Ctrl+N', run: () => emit('create') },
-    { label: 'Mở phòng…', key: 'Ctrl+O', run: () => { view.value = 'explorer'; } },
-    { label: 'Đổi tên phòng', key: 'F2', run: () => emit('rename') },
+  File: [
+    { label: 'New Room', key: 'Ctrl+N', run: () => emit('create') },
+    { label: 'Open Room…', key: 'Ctrl+O', run: () => { view.value = 'explorer'; } },
+    { label: 'Rename Room', key: 'F2', run: () => emit('rename') },
     '-',
-    { label: 'Chép link mời', run: () => emit('invite') },
-    { label: 'Xoá phòng', run: () => chat.current && emit('remove', chat.current) },
+    { label: 'Copy Invite Link', run: () => emit('invite') },
+    { label: 'Delete Room', run: () => chat.current && emit('remove', chat.current) },
     '-',
-    { label: account.user ? 'Tài khoản' : 'Đăng nhập', run: () => { if (account.user) account.accountOpen = true; else account.loginOpen = 'login'; } },
-    { label: account.user ? 'Tên hiển thị' : 'Đổi tên hiển thị', run: () => (account.user ? (account.accountOpen = true) : emit('renameMe')) },
+    { label: account.user ? 'Account…' : 'Sign In…', run: () => { if (account.user) account.accountOpen = true; else account.loginOpen = 'login'; } },
+    { label: 'Change Display Name…', run: () => (account.user ? (account.accountOpen = true) : emit('renameMe')) },
     '-',
-    { label: 'Tự động lưu', key: '✓', run: () => app.toast('Tin nhắn được lưu tự động') },
-    { label: 'Về giao diện cơ bản', run: () => app.setSkin('basic') },
+    { label: 'Auto Save', key: '✓', run: () => app.toast('Tin nhắn được lưu tự động') },
+    { label: 'Switch to Basic Theme', run: () => app.setSkin('basic') },
   ],
-  'Sửa': [
-    { label: 'Trả lời dòng đang chọn', key: 'R', run: reply, off: !selMsg.value },
-    { label: 'Sửa dòng đang chọn', key: 'F2', run: edit, off: !canEdit.value },
-    { label: 'Thu hồi dòng đang chọn', key: 'Delete', run: recall, off: !canRecall.value },
+  Edit: [
+    { label: 'Reply to Line', key: 'R', run: reply, off: !selMsg.value },
+    { label: 'Edit Line', key: 'F2', run: edit, off: !canEdit.value },
+    { label: 'Unsend Line', key: 'Delete', run: recall, off: !canRecall.value },
     '-',
-    { label: 'Sao chép dòng', key: 'Ctrl+C', run: copy, off: !selMsg.value },
-    { label: 'Hoàn tác', key: 'Ctrl+Z', run: decor },
+    { label: 'Copy Line', key: 'Ctrl+C', run: copy, off: !selMsg.value },
+    { label: 'Undo', key: 'Ctrl+Z', run: decor },
     '-',
-    { label: 'Tìm', key: 'Ctrl+F', run: () => { view.value = 'search'; focusSearch(); } },
+    { label: 'Find', key: 'Ctrl+F', run: () => { view.value = 'search'; focusSearch(); } },
   ],
-  'Chọn': [{ label: 'Chọn tất cả', key: 'Ctrl+A', run: decor }, { label: 'Mở rộng vùng chọn', run: decor }, { label: 'Thêm con trỏ phía trên', run: decor }],
-  'Xem': [
-    { label: 'Explorer (phòng)', key: 'Ctrl+Shift+E', run: () => { view.value = 'explorer'; } },
-    { label: 'Tìm kiếm', key: 'Ctrl+Shift+F', run: () => { view.value = 'search'; focusSearch(); } },
-    { label: 'Bạn bè', run: () => { view.value = 'friends'; } },
-    { label: 'Extensions (giao diện)', key: 'Ctrl+Shift+X', run: () => { view.value = 'extensions'; } },
+  Selection: [{ label: 'Select All', key: 'Ctrl+A', run: decor }, { label: 'Expand Selection', run: decor }, { label: 'Add Cursor Above', run: decor }],
+  View: [
+    { label: 'Explorer', key: 'Ctrl+Shift+E', run: () => { view.value = 'explorer'; } },
+    { label: 'Search', key: 'Ctrl+Shift+F', run: () => { view.value = 'search'; focusSearch(); } },
+    { label: 'Friends', run: () => { view.value = 'friends'; } },
+    { label: 'Extensions (Themes)', key: 'Ctrl+Shift+X', run: () => { view.value = 'extensions'; } },
     '-',
-    { label: (secondary.value ? 'Ẩn' : 'Hiện') + ' thông tin phòng', run: () => { secondary.value = !secondary.value; } },
-    { label: (panelOpen.value ? 'Ẩn' : 'Hiện') + ' terminal', key: 'Ctrl+`', run: () => { panelOpen.value = !panelOpen.value; } },
+    { label: (secondary.value ? 'Hide' : 'Show') + ' Room Info', run: () => { secondary.value = !secondary.value; } },
+    { label: (panelOpen.value ? 'Hide' : 'Show') + ' Terminal', key: 'Ctrl+`', run: () => { panelOpen.value = !panelOpen.value; } },
   ],
-  'Đi tới': app.rooms.slice(0, 12).map((x) => ({ label: x.name, run: () => emit('open', x) })),
-  'Chạy': [{ label: 'Gửi tin nhắn', key: 'Enter', run: () => composer.value?.send() }, { label: 'Bắt đầu gỡ lỗi', key: 'F5', run: decor }],
-  'Terminal': [
-    { label: 'Terminal mới (ô nhập tin)', run: () => { panelOpen.value = true; panelTab.value = 'terminal'; nextTick(() => composer.value?.focus()); } },
-    { label: 'Gửi tệp / ảnh…', run: () => composer.value?.pick() },
-    { label: 'Ghi âm tin nhắn thoại', run: () => composer.value?.startRec() },
-    { label: 'Emoji và sticker', run: () => composer.value?.toggleEmoji() },
+  Go: app.rooms.slice(0, 12).map((x) => ({ label: x.name, run: () => emit('open', x) })),
+  Run: [{ label: 'Send Message', key: 'Enter', run: () => composer.value?.send() }, { label: 'Start Debugging', key: 'F5', run: decor }],
+  Terminal: [
+    { label: 'New Terminal', run: () => { panelOpen.value = true; panelTab.value = 'terminal'; nextTick(() => composer.value?.focus()); } },
+    { label: 'Send File…', run: () => composer.value?.pick() },
+    { label: 'Record Voice Message', run: () => composer.value?.startRec() },
+    { label: 'Emoji & Stickers', run: () => composer.value?.toggleEmoji() },
   ],
-  'Trợ giúp': [
-    { label: (app.pushOn ? 'Tắt' : 'Bật') + ' thông báo đẩy', run: () => app.togglePush(chat.bus) },
-    { label: (sound.value ? 'Tắt' : 'Bật') + ' âm thanh tin nhắn', run: toggleSound },
-    { label: 'Giới thiệu', run: () => app.toast('Chat nhanh · tin nhắn mã hoá đầu-cuối') },
+  Help: [
+    { label: (app.pushOn ? 'Disable' : 'Enable') + ' Push Notifications', run: () => app.togglePush(chat.bus) },
+    { label: (sound.value ? 'Mute' : 'Unmute') + ' Message Sound', run: toggleSound },
+    { label: 'About', run: () => app.toast('Chat nhanh · tin nhắn mã hoá đầu-cuối') },
   ],
 }));
 function run(it: Item) { if (it === '-' || it.off) return; menuOpen.value = null; it.run?.(); }
@@ -150,11 +150,12 @@ function hunkStart(n: number) {
 }
 function ago(ts: number) {
   const s = (Date.now() - ts) / 1000;
-  if (s < 60) return 'vừa xong';
-  if (s < 3600) return Math.floor(s / 60) + ' phút trước';
-  if (s < 86400) return Math.floor(s / 3600) + ' giờ trước';
-  if (s < 30 * 86400) return Math.floor(s / 86400) + ' ngày trước';
-  return new Date(ts).toLocaleDateString('vi-VN');
+  const n = (v: number, u: string) => { const k = Math.floor(v); return `${k} ${u}${k > 1 ? 's' : ''} ago`; };
+  if (s < 60) return 'just now';
+  if (s < 3600) return n(s / 60, 'minute');
+  if (s < 86400) return n(s / 3600, 'hour');
+  if (s < 30 * 86400) return n(s / 86400, 'day');
+  return new Date(ts).toLocaleDateString('en-GB');
 }
 const heat = (ts: number) => {
   const h = (Date.now() - ts) / 3600_000;
@@ -255,8 +256,8 @@ function jump(m: Message) { selId.value = m.id; nextTick(() => editor.value?.que
 const fileName = (x: Room) => x.name.toLowerCase().replace(/\s+/g, '-') + (x.dm ? '.dm' : '.chat');
 const tabs = computed(() => [...app.rooms].filter((x) => x.t || x.r === chat.current?.r).sort((a, b) => (b.t || 0) - (a.t || 0)).slice(0, 6));
 const waiting = computed(() => join.requests.length);
-const prompt = computed(() => (app.myName || 'khach').toLowerCase().replace(/\s+/g, '') + '@chat-nhanh:~/' + (chat.current ? fileName(chat.current) : '') + '$');
-const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.join(', ') + ' đang soạn tin…' : ''));
+const prompt = computed(() => (app.myName || 'guest').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s+/g, '') + '@chat-nhanh:~/' + (chat.current ? fileName(chat.current) : '') + '$');
+const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.join(', ') + (chat.typingNames.length > 1 ? ' are' : ' is') + ' typing…' : ''));
 </script>
 
 <template>
@@ -272,69 +273,69 @@ const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.jo
               <hr v-if="it === '-'" />
               <button v-else :class="{ off: it.off }" :data-item="it.label" @click="run(it)"><span>{{ it.label }}</span><kbd v-if="it.key">{{ it.key }}</kbd></button>
             </template>
-            <p v-if="!items.length" class="vs-empty">Chưa có phòng</p>
+            <p v-if="!items.length" class="vs-empty">No rooms yet</p>
           </div>
         </div>
       </nav>
       <div class="vs-center">
         <span>←</span><span>→</span>
-        <label class="vs-cmd"><span>🔍</span><input v-model="chat.searchQ" :placeholder="chat.current ? chat.current.name : 'chat-nhanh'" aria-label="Tìm trong tin nhắn" @focus="view = 'search'" /></label>
+        <label class="vs-cmd"><span>🔍</span><input v-model="chat.searchQ" :placeholder="chat.current ? chat.current.name : 'chat-nhanh'" aria-label="Search messages" @focus="view = 'search'" /></label>
       </div>
-      <div class="vs-layout"><button title="Bật/tắt thanh bên" @click="view = view ? null : 'explorer'">▯</button><button title="Bật/tắt terminal" @click="panelOpen = !panelOpen">▭</button><button title="Bật/tắt thông tin phòng" @click="secondary = !secondary">▯</button></div>
+      <div class="vs-layout"><button title="Toggle Primary Side Bar" @click="view = view ? null : 'explorer'">▯</button><button title="Toggle Panel" @click="panelOpen = !panelOpen">▭</button><button title="Toggle Room Info" @click="secondary = !secondary">▯</button></div>
       <div class="vs-win"><span>—</span><span>☐</span><span>✕</span></div>
     </header>
 
     <div class="vs-body">
       <!-- activity bar -->
       <nav class="vs-act">
-        <button :class="{ on: view === 'explorer' }" title="Explorer: phòng (Ctrl+Shift+E)" data-test="vs-explorer" @click="activity('explorer')">🗎<b v-if="Object.keys(app.unread).length" class="vs-badge">{{ Object.values(app.unread).reduce((a, b) => a + b, 0) }}</b></button>
-        <button :class="{ on: view === 'search' }" title="Tìm kiếm (Ctrl+Shift+F)" @click="activity('search'); focusSearch()">⌕</button>
-        <button :class="{ on: view === 'friends' }" title="Bạn bè" @click="activity('friends')">⑂<b v-if="account.incoming.length" class="vs-badge">{{ account.incoming.length }}</b></button>
-        <button title="Chạy và gỡ lỗi" @click="decor">▷</button>
-        <button :class="{ on: view === 'extensions' }" title="Extensions: giao diện (Ctrl+Shift+X)" data-test="vs-extensions" @click="activity('extensions')">⊞</button>
+        <button :class="{ on: view === 'explorer' }" title="Explorer (Ctrl+Shift+E)" data-test="vs-explorer" @click="activity('explorer')">🗎<b v-if="Object.keys(app.unread).length" class="vs-badge">{{ Object.values(app.unread).reduce((a, b) => a + b, 0) }}</b></button>
+        <button :class="{ on: view === 'search' }" title="Search (Ctrl+Shift+F)" @click="activity('search'); focusSearch()">⌕</button>
+        <button :class="{ on: view === 'friends' }" title="Friends" @click="activity('friends')">⑂<b v-if="account.incoming.length" class="vs-badge">{{ account.incoming.length }}</b></button>
+        <button title="Run and Debug" @click="decor">▷</button>
+        <button :class="{ on: view === 'extensions' }" title="Extensions (Ctrl+Shift+X)" data-test="vs-extensions" @click="activity('extensions')">⊞</button>
         <span class="vs-grow" />
-        <button :title="account.user ? 'Tài khoản' : 'Đăng nhập'" @click="account.user ? (account.accountOpen = true) : (account.loginOpen = 'login')">👤</button>
-        <button title="Cài đặt: thông tin phòng" @click="secondary = !secondary">⚙<b v-if="waiting" class="vs-badge">{{ waiting }}</b></button>
+        <button :title="account.user ? 'Accounts' : 'Sign In'" @click="account.user ? (account.accountOpen = true) : (account.loginOpen = 'login')">👤</button>
+        <button title="Manage: Room Info" @click="secondary = !secondary">⚙<b v-if="waiting" class="vs-badge">{{ waiting }}</b></button>
       </nav>
 
       <!-- primary side bar -->
       <aside v-if="view" class="vs-side">
         <template v-if="view === 'explorer'">
           <div class="vs-side-title">EXPLORER<span>···</span></div>
-          <div class="vs-sec"><span>⌄ CHAT-NHANH</span><span class="vs-sec-act"><button title="Phòng mới" data-test="new-room" @click="emit('create')">🗋+</button><button title="Chép link mời" @click="emit('invite')">🔗</button></span></div>
+          <div class="vs-sec"><span>⌄ CHAT-NHANH</span><span class="vs-sec-act"><button title="New Room" data-test="new-room" @click="emit('create')">🗋+</button><button title="Copy Invite Link" @click="emit('invite')">🔗</button></span></div>
           <ul class="vs-tree">
-            <li class="vs-folder">⌄ 📁 phòng</li>
+            <li class="vs-folder">⌄ 📁 rooms</li>
             <li v-for="x in app.rooms.filter((y) => !y.dm)" :key="x.r" class="vs-file" :class="{ on: chat.current?.r === x.r, mod: app.unread[x.r] }" :data-room="x.r" @click="emit('open', x)" @dblclick="chat.current?.r === x.r && emit('rename')">
               <i class="vs-fi">{ }</i><span>{{ fileName(x) }}</span><b v-if="app.unread[x.r]">{{ app.unread[x.r] }}</b>
             </li>
-            <li class="vs-folder">⌄ 📁 chat-riêng</li>
+            <li class="vs-folder">⌄ 📁 direct</li>
             <li v-for="x in app.rooms.filter((y) => y.dm)" :key="x.r" class="vs-file" :class="{ on: chat.current?.r === x.r, mod: app.unread[x.r] }" :data-room="x.r" @click="emit('open', x)">
               <i class="vs-fi dm">@</i><span>{{ fileName(x) }}</span><b v-if="app.unread[x.r]">{{ app.unread[x.r] }}</b>
             </li>
           </ul>
-          <div class="vs-sec"><span>⌄ OUTLINE: ĐANG ONLINE ({{ chat.onlineCount }})</span></div>
+          <div class="vs-sec"><span>⌄ OUTLINE: ONLINE ({{ chat.onlineCount }})</span></div>
           <ul class="vs-tree">
-            <li class="vs-file"><i class="vs-fi on">●</i><span>{{ app.myName }} (bạn)</span></li>
+            <li class="vs-file"><i class="vs-fi on">●</i><span>{{ app.myName }} (you)</span></li>
             <li v-for="p in chat.people" :key="p.uid" class="vs-file"><i class="vs-fi on">●</i><span>{{ p.name }}</span></li>
           </ul>
         </template>
         <template v-else-if="view === 'search'">
-          <div class="vs-side-title">TÌM KIẾM</div>
-          <div class="vs-search"><input ref="searchBox" v-model="chat.searchQ" placeholder="Tìm trong phòng này" aria-label="Tìm kiếm" /><span>Aa</span><span>.*</span></div>
-          <p v-if="chat.searchQ" class="vs-muted">{{ results.length }} kết quả trong {{ chat.current ? fileName(chat.current) : '' }}</p>
+          <div class="vs-side-title">SEARCH</div>
+          <div class="vs-search"><input ref="searchBox" v-model="chat.searchQ" placeholder="Search" aria-label="Search" /><span>Aa</span><span>.*</span></div>
+          <p v-if="chat.searchQ" class="vs-muted">{{ results.length }} result{{ results.length === 1 ? '' : 's' }} in {{ chat.current ? fileName(chat.current) : '' }}</p>
           <ul class="vs-results"><li v-for="m in results" :key="m.id" @click="jump(m)"><b>{{ handle(m) }}</b> <RichText :text="m.text.slice(0, 120)" :query="chat.searchQ" /></li></ul>
         </template>
         <template v-else-if="view === 'friends'">
-          <div class="vs-side-title">BẠN BÈ</div>
+          <div class="vs-side-title">FRIENDS</div>
           <FriendsPanel @open="(r) => emit('open', r)" />
         </template>
         <template v-else>
-          <div class="vs-side-title">EXTENSIONS: GIAO DIỆN</div>
+          <div class="vs-side-title">EXTENSIONS: THEMES</div>
           <ul class="vs-ext">
             <li v-for="s in SKINS" :key="s.id">
               <span class="vs-ext-ic" :style="{ background: `linear-gradient(135deg, ${s.colors[0]} 50%, ${s.colors[1]} 50%)` }" />
-              <div><b>{{ s.name }}</b><small>Chat nhanh · giao diện</small></div>
-              <button :class="{ on: app.skin === s.id }" :data-skin-id="s.id" @click="app.setSkin(s.id)">{{ app.skin === s.id ? 'Đang dùng' : 'Dùng' }}</button>
+              <div><b>{{ s.name }}</b><small>Chat nhanh · theme</small></div>
+              <button :class="{ on: app.skin === s.id }" :data-skin-id="s.id" @click="app.setSkin(s.id)">{{ app.skin === s.id ? 'Active' : 'Use' }}</button>
             </li>
           </ul>
         </template>
@@ -347,22 +348,22 @@ const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.jo
             <i class="vs-fi">{{ x.dm ? '@' : '{ }' }}</i>{{ fileName(x) }}<b v-if="app.unread[x.r]" class="vs-dot">●</b>
           </button>
         </div>
-        <div class="vs-crumbs">chat-nhanh › {{ chat.current?.dm ? 'chat-riêng' : 'phòng' }} › {{ chat.current ? fileName(chat.current) : '' }}<template v-if="selMsg"> › dòng {{ selLine }}</template></div>
+        <div class="vs-crumbs">chat-nhanh › {{ chat.current?.dm ? 'direct' : 'rooms' }} › {{ chat.current ? fileName(chat.current) : '' }}<template v-if="selMsg"> › line {{ selLine }}</template></div>
         <div class="vs-editor-wrap">
           <div ref="editor" class="vs-editor" tabindex="0" data-test="messages" @scroll.passive="onScroll" @keydown="onKey">
-            <div v-if="chat.hasOlder" class="vs-line vs-older"><span class="vs-gb" /><span class="ln" /><code class="tk-c">{{ chat.loadingOlder ? '// đang tải tin cũ…' : '// cuộn lên để tải tin cũ hơn' }}</code></div>
+            <div v-if="chat.hasOlder" class="vs-line vs-older"><span class="vs-gb" /><span class="ln" /><code class="tk-c">{{ chat.loadingOlder ? '// loading older messages…' : '// scroll up to load older messages' }}</code></div>
             <template v-for="(l, n) in lines" :key="l.kind === 'msg' ? l.m.id : 'd' + n">
               <div v-if="l.kind === 'day'" class="vs-line"><span class="vs-gb" /><span class="ln">{{ n + 1 }}</span><code class="tk-c">// ── {{ l.text }} ──</code></div>
               <div v-else-if="l.kind === 'code'" class="vs-line">
                 <span class="vs-gb" :class="{ first: hunkStart(n) && n > 0 }" :style="{ '--who': authorColor.get(l.m.uid), '--heat': heat(l.m.ts) }" :title="handle(l.m) + ' · ' + new Date(l.m.ts).toLocaleString('vi-VN')">
-                  <template v-if="hunkStart(n)"><i class="vs-av">{{ handle(l.m).trim().charAt(0).toUpperCase() }}</i><b>{{ handle(l.m) }}</b><small>{{ ago(l.m.ts) }}</small></template>
+                  <template v-if="hunkStart(n)"><i class="vs-av">{{ (mine(l.m) ? app.myName : l.m.name).trim().charAt(0).toUpperCase() }}</i><b>{{ handle(l.m) }}</b><small>{{ ago(l.m.ts) }}</small></template>
                 </span>
                 <span class="ln">{{ n + 1 }}</span>
                 <code><span v-for="(t, k) in l.toks" :key="k" :class="tokClass(t, l.m)">{{ t[1] }}</span></code>
               </div>
               <div v-else class="vs-line vs-msg" :class="{ sel: selId === l.m.id, mine: mine(l.m), deleted: l.m.deleted }" :data-id="l.m.id" @click="pick(l.m)" @dblclick="mine(l.m) ? edit(l.m) : reply(l.m)">
                 <span class="vs-gb" :class="{ first: hunkStart(n) && n > 0 }" :style="{ '--who': authorColor.get(l.m.uid), '--heat': heat(l.m.ts) }" :title="handle(l.m) + ' · ' + new Date(l.m.ts).toLocaleString('vi-VN')">
-                  <template v-if="hunkStart(n)"><i class="vs-av">{{ handle(l.m).trim().charAt(0).toUpperCase() }}</i><b>{{ handle(l.m) }}</b><small>{{ ago(l.m.ts) }}</small></template>
+                  <template v-if="hunkStart(n)"><i class="vs-av">{{ (mine(l.m) ? app.myName : l.m.name).trim().charAt(0).toUpperCase() }}</i><b>{{ handle(l.m) }}</b><small>{{ ago(l.m.ts) }}</small></template>
                 </span>
                 <span class="ln">{{ n + 1 }}</span>
                 <code>
@@ -379,15 +380,15 @@ const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.jo
                   <span v-else-if="l.m.voice" class="vs-inline"><VoicePlayer :voice="l.m.voice" /></span>
                   <span v-else class="tk-s">{{ quote(l.m.text) }}<RichText :text="escaped(l.m.text)" :query="chat.searchQ" />{{ quote(l.m.text) }}</span>
                   <span v-for="(t, k) in l.post" :key="'b' + k" :class="tokClass(t, l.m)">{{ t[1] }}</span>
-                  <span v-if="l.m.edited && !l.m.deleted" class="vs-blame">đã sửa</span>
+                  <span v-if="l.m.edited && !l.m.deleted" class="vs-blame">edited</span>
                   <span v-if="reacts(l.m)" class="vs-reacts">{{ reacts(l.m) }}</span>
                 </code>
                 <span v-if="!l.m.deleted" class="vs-lens" @click.stop>
-                  <button data-test="vs-reply" @click="reply(l.m)">Trả lời</button>
+                  <button data-test="vs-reply" @click="reply(l.m)">Reply</button>
                   <template v-if="canModify(l.m, identity.uid)">
-                    <button v-if="!l.m.st && !l.m.img && !l.m.file && !l.m.voice" @click="edit(l.m)">Sửa</button><button @click="recall(l.m)">Thu hồi</button>
+                    <button v-if="!l.m.st && !l.m.img && !l.m.file && !l.m.voice" @click="edit(l.m)">Edit</button><button @click="recall(l.m)">Unsend</button>
                   </template>
-                  <button v-for="e in REACTIONS" :key="e" class="em" :title="'Thả ' + e" @click="chat.toggleReact(l.m, e)">{{ e }}</button>
+                  <button v-for="e in REACTIONS" :key="e" class="em" :title="'React ' + e" @click="chat.toggleReact(l.m, e)">{{ e }}</button>
                 </span>
               </div>
             </template>
@@ -398,43 +399,43 @@ const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.jo
 
         <section v-if="panelOpen" class="vs-panel">
           <div class="vs-ptabs">
-            <button :class="{ on: panelTab === 'problems' }" @click="panelTab = 'problems'">VẤN ĐỀ<b v-if="waiting" class="vs-badge sm">{{ waiting }}</b></button>
-            <button :class="{ on: panelTab === 'output' }" @click="panelTab = 'output'">ĐẦU RA</button>
-            <button @click="decor">BẢNG ĐIỀU KHIỂN GỠ LỖI</button>
+            <button :class="{ on: panelTab === 'problems' }" @click="panelTab = 'problems'">PROBLEMS<b v-if="waiting" class="vs-badge sm">{{ waiting }}</b></button>
+            <button :class="{ on: panelTab === 'output' }" @click="panelTab = 'output'">OUTPUT</button>
+            <button @click="decor">DEBUG CONSOLE</button>
             <button :class="{ on: panelTab === 'terminal' }" @click="panelTab = 'terminal'">TERMINAL</button>
             <span class="vs-grow" />
             <span class="vs-muted">⌄ chat</span>
             <span class="vs-ptools">
-              <button title="Gửi tệp / ảnh" aria-label="Gửi tệp hoặc ảnh" data-test="vs-attach" @click="composer?.pick()"><Icon name="attach" :size="16" /></button>
-              <button title="Ghi âm tin nhắn thoại" aria-label="Ghi âm" @click="composer?.startRec()"><Icon name="mic" :size="16" /></button>
-              <button title="Emoji và sticker" aria-label="Emoji và sticker" data-test="vs-emoji" @click="panelTab = 'terminal'; composer?.toggleEmoji()"><Icon name="emoji" :size="16" /></button>
-              <button title="Gửi (Enter)" aria-label="Gửi" @click="composer?.send()"><Icon name="send" :size="16" /></button>
+              <button title="Send File" aria-label="Send file" data-test="vs-attach" @click="composer?.pick()"><Icon name="attach" :size="16" /></button>
+              <button title="Record Voice Message" aria-label="Record voice message" @click="composer?.startRec()"><Icon name="mic" :size="16" /></button>
+              <button title="Emoji & Stickers" aria-label="Emoji and stickers" data-test="vs-emoji" @click="panelTab = 'terminal'; composer?.toggleEmoji()"><Icon name="emoji" :size="16" /></button>
+              <button title="Send (Enter)" aria-label="Send" @click="composer?.send()"><Icon name="send" :size="16" /></button>
               <i class="vs-tsep" />
-              <button title="Ẩn terminal" aria-label="Ẩn terminal" @click="panelOpen = false"><Icon name="close" :size="16" /></button>
+              <button title="Hide Panel" aria-label="Hide panel" @click="panelOpen = false"><Icon name="close" :size="16" /></button>
             </span>
           </div>
           <div v-show="panelTab === 'terminal'" class="vs-term">
             <div class="vs-term-log">
-              <span class="tk-c">Kết nối: {{ chat.status === 'online' ? 'đã kết nối, mã hoá đầu-cuối' : chat.status === 'connecting' ? 'đang kết nối…' : 'mất kết nối' }} · {{ chat.onlineCount }} người online</span>
+              <span class="tk-c">Connection: {{ chat.status === 'online' ? 'connected, end-to-end encrypted' : chat.status === 'connecting' ? 'connecting…' : 'disconnected' }} · {{ chat.onlineCount }} online</span>
               <span v-if="typingLine" class="vs-typing" data-test="typing-line">» {{ typingLine }}</span>
             </div>
             <div class="vs-term-input"><span class="vs-prompt">{{ prompt }}</span><ChatComposer ref="composer" /></div>
           </div>
           <div v-if="panelTab === 'output'" class="vs-out">
             <p v-for="p in chat.people" :key="p.uid"><span class="tk-t">[online]</span> {{ p.name }}</p>
-            <p v-for="s in Object.values(chat.seen)" :key="s.uid"><span class="tk-c">[đã xem]</span> {{ s.name }} · {{ fmtTime(s.ts) }}</p>
-            <p v-if="!chat.people.length && !Object.keys(chat.seen).length" class="vs-muted">Chưa có ai khác.</p>
+            <p v-for="s in Object.values(chat.seen)" :key="s.uid"><span class="tk-c">[seen]</span> {{ s.name }} · {{ fmtTime(s.ts) }}</p>
+            <p v-if="!chat.people.length && !Object.keys(chat.seen).length" class="vs-muted">No one else here yet.</p>
           </div>
           <div v-if="panelTab === 'problems'" class="vs-out">
-            <p v-for="q in join.requests" :key="q.id">⚠ <b>{{ q.name }}</b> xin vào phòng <button class="vs-link" @click="join.decide(q, true)">Duyệt</button> <button class="vs-link" @click="join.decide(q, false)">Từ chối</button></p>
-            <p v-if="!join.requests.length" class="vs-muted">Không có vấn đề nào trong không gian làm việc.</p>
+            <p v-for="q in join.requests" :key="q.id">⚠ <b>{{ q.name }}</b> requests to join <button class="vs-link" @click="join.decide(q, true)">Approve</button> <button class="vs-link" @click="join.decide(q, false)">Reject</button></p>
+            <p v-if="!join.requests.length" class="vs-muted">No problems have been detected in the workspace.</p>
           </div>
         </section>
       </main>
 
       <!-- secondary side bar: room info -->
       <aside v-if="secondary && chat.current" class="vs-side vs-second">
-        <div class="vs-side-title">THÔNG TIN PHÒNG<button @click="secondary = false">✕</button></div>
+        <div class="vs-side-title">ROOM INFO<button @click="secondary = false">✕</button></div>
         <InfoPanel @rename="emit('rename')" @invite="emit('invite')" @remove="chat.current && emit('remove', chat.current)" @open="(r) => emit('open', r)" />
       </aside>
     </div>
@@ -442,16 +443,16 @@ const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.jo
     <!-- status bar -->
     <footer class="vs-status">
       <span class="vs-remote">⟩⟨ chat-nhanh</span>
-      <span title="Phòng">⑂ {{ chat.current?.name }}</span>
-      <span data-test="status">{{ chat.status === 'online' ? '⟳ Đã đồng bộ' : chat.status === 'connecting' ? '⟳ Đang kết nối…' : '⊘ Mất kết nối' }}</span>
+      <span title="Room">⑂ {{ chat.current?.name }}</span>
+      <span data-test="status">{{ chat.status === 'online' ? '⟳ Synced' : chat.status === 'connecting' ? '⟳ Connecting…' : '⊘ Offline' }}</span>
       <span>⊗ 0 ⚠ {{ waiting }}</span>
       <span v-if="typingLine" class="vs-typing-s">✎ {{ typingLine }}</span>
       <span class="vs-grow" />
-      <span>Dòng {{ selLine || lines.length + 1 }}, Cột 1</span>
-      <span>Dấu cách: 2</span><span>UTF-8</span><span>{ } Chat</span>
+      <span>Ln {{ selLine || lines.length + 1 }}, Col 1</span>
+      <span>Spaces: 2</span><span>UTF-8</span><span>{ } Chat</span>
       <span>👥 {{ chat.onlineCount }}</span>
-      <button :title="app.pushOn ? 'Tắt thông báo' : 'Bật thông báo'" @click="app.togglePush(chat.bus)">{{ app.pushOn ? '🔔' : '🔕' }}</button>
-      <button :title="account.user ? 'Tài khoản' : 'Đổi tên'" @click="account.user ? (account.accountOpen = true) : emit('renameMe')"><Avatar :name="app.myName" :uid="account.myUid" :size="16" /></button>
+      <button :title="app.pushOn ? 'Disable Notifications' : 'Enable Notifications'" @click="app.togglePush(chat.bus)">{{ app.pushOn ? '🔔' : '🔕' }}</button>
+      <button :title="account.user ? 'Accounts' : 'Change Display Name'" @click="account.user ? (account.accountOpen = true) : emit('renameMe')"><Avatar :name="app.myName" :uid="account.myUid" :size="16" /></button>
     </footer>
   </div>
 </template>
