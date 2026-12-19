@@ -392,7 +392,8 @@ const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.jo
                   <template v-if="canModify(l.m, identity.uid)">
                     <button v-if="!l.m.st && !l.m.img && !l.m.file && !l.m.voice && !l.m.song" @click="edit(l.m)">Edit</button><button @click="recall(l.m)">Unsend</button>
                   </template>
-                  <button v-for="e in REACTIONS" :key="e" class="em" :title="'React ' + e" @click="chat.toggleReact(l.m, e)">{{ e }}</button>
+                  <template v-if="l.m.song"><button v-for="i in l.m.uid === identity.uid ? 0 : 5" :key="i" class="em star" :class="{ on: i <= (l.m.rates?.[identity.uid]?.s || 0) }" :title="'Rate ' + i + ' star' + (i > 1 ? 's' : '')" @click="chat.rateSong(l.m, i === l.m.rates?.[identity.uid]?.s ? 0 : i)">★</button></template>
+                  <template v-else><button v-for="e in REACTIONS" :key="e" class="em" :title="'React ' + e" @click="chat.toggleReact(l.m, e)">{{ e }}</button></template>
                 </span>
               </div>
             </template>

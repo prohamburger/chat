@@ -304,8 +304,8 @@ const updated = computed(() => msgs.value[msgs.value.length - 1]?.ts);
                     <RichText v-else :text="m.text" :query="chat.searchQ" />
                   </div>
                   <div v-if="!m.deleted" class="pj-c-foot" @click.stop>
-                    <button v-for="r in reactsOf(m)" :key="r.e" class="pj-react" :class="{ on: r.me }" :title="r.who" @click="chat.toggleReact(m, r.e)">{{ r.e }} {{ r.n }}</button>
-                    <span class="pj-react-add">
+                    <template v-if="!m.song"><button v-for="r in reactsOf(m)" :key="r.e" class="pj-react" :class="{ on: r.me }" :title="r.who" @click="chat.toggleReact(m, r.e)">{{ r.e }} {{ r.n }}</button></template>
+                    <span v-if="!m.song" class="pj-react-add">
                       <button class="pj-react" title="Add reaction" @click="reactFor = reactFor === m.id ? null : m.id">☺⁺</button>
                       <span v-if="reactFor === m.id" class="pj-react-pop"><button v-for="e in REACTIONS" :key="e" @click="chat.toggleReact(m, e); reactFor = null">{{ e }}</button></span>
                     </span>

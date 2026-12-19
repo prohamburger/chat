@@ -172,18 +172,21 @@ export const useMusicStore = defineStore('music', () => {
     if (ok) chat.postSong({ v: t.v, t: t.t, c: t.c }, card);
     return ok;
   }
-  /** The room voted to hear a song card again: queue it, unless it is already playing or queued. */
+  /**
+   * The room voted to hear a song card again: queue it, unless it already waits in the queue.
+   * Playing now: it plays once more after this one ends (never cut short).
+   */
   function again(card: Message) {
     const song = card.song;
     if (!song) return Promise.resolve(false);
     return update((s) => {
-      if (s.now?.src === card.id || s.q.some((x) => x.src === card.id) || s.q.length >= MAX_QUEUE) return null;
+      if (s.q.some((x) => x.src === card.id) || s.q.length >= MAX_QUEUE) return null;
       s.q.push({ id: randId(8), v: song.v, t: song.t, c: song.c, by: card.uid, n: card.name, src: card.id });
       return s.now ? s : startNext(s);
     });
   }
-  /** Is this song card's song playing or waiting in the queue now? */
-  const queued = (cardId: string) => state.value.now?.src === cardId || state.value.q.some((x) => x.src === cardId);
+  /** Where this song card's song waits in the queue (1 = next), or 0. */
+  const queued = (cardId: string) => state.value.q.findIndex((x) => x.src === cardId) + 1;
   function remove(id: string) {
     return update((s) => {
       if (s.now?.id === id) return canRemove(s.now) ? startNext(s) : null;

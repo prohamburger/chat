@@ -26,6 +26,7 @@ const mine = computed(() => props.m.uid === identity.uid);
 const jumbo = computed(() => !props.m.st && !props.m.img && !props.m.file && !props.m.voice && !props.m.deleted && isJumboEmoji(props.m.text));
 const bare = computed(() => !!props.m.st || jumbo.value);
 const editable = computed(() => canModify(props.m, identity.uid));
+const myStars = computed(() => props.m.rates?.[identity.uid]?.s || 0);
 const textOnly = computed(() => !props.m.st && !props.m.img && !props.m.file && !props.m.voice && !props.m.song);
 const imgUrl = computed(() => (props.m.img ? imgGet(props.m.img.i) : undefined));
 const imgMissing = computed(() => !!props.m.img && chat.missingImages.has(props.m.img.i));
@@ -84,14 +85,18 @@ function who(list: { n: string }[]) { return list.map((x) => x.n).join(', '); }
           <span v-if="m.edited && !m.deleted" class="edited">đã sửa</span>
         </div>
         <div v-if="!m.deleted" class="msg-tools" role="toolbar">
-          <button v-for="e in REACTIONS" :key="e" class="tool emoji" :title="'Thả ' + e" @click="react(e)">{{ e }}</button>
+          <!-- a song card is scored with stars instead of emoji reactions (not my own pick) -->
+          <template v-if="m.song">
+            <button v-for="i in mine ? 0 : 5" :key="i" class="tool star" :class="{ on: i <= myStars }" :title="i + ' sao' + (i === myStars ? ' · bấm lại để bỏ' : '')" :aria-label="'Chấm ' + i + ' sao'" data-test="tool-star" @click="chat.rateSong(m, i === myStars ? 0 : i)">★</button>
+          </template>
+          <template v-else><button v-for="e in REACTIONS" :key="e" class="tool emoji" :title="'Thả ' + e" @click="react(e)">{{ e }}</button></template>
           <button class="tool" title="Trả lời" aria-label="Trả lời" @click="reply"><Icon name="reply" :size="18" /></button>
           <button v-if="textOnly" class="tool" title="Chép" aria-label="Chép" @click="copy"><Icon name="copy" :size="17" /></button>
           <button v-if="editable && textOnly" class="tool" title="Sửa" aria-label="Sửa" data-test="edit" @click="edit"><Icon name="edit" :size="17" /></button>
           <button v-if="editable" class="tool danger" title="Thu hồi" aria-label="Thu hồi" data-test="recall" @click="recall"><Icon name="trash" :size="17" /></button>
         </div>
       </div>
-      <div v-if="reactions.length" class="reacts">
+      <div v-if="reactions.length && !m.song" class="reacts">
         <button v-for="r in reactions" :key="r.e" class="react" :class="{ me: r.list.some((x) => x.u === identity.uid) }" :title="who(r.list)" @click="react(r.e)">
           {{ r.e }}<b>{{ r.list.length }}</b>
         </button>

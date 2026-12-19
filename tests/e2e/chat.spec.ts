@@ -334,6 +334,14 @@ test('listening together: a shared YouTube queue, first come first played', asyn
   await expect(card(an, A).locator('[data-test=song-stars]')).toHaveCount(0); // not my own pick
   await card(chi, A).locator('[data-test=song-stars] button').nth(3).click(); // 4 stars
   await expect(card(an, A).locator('[data-test=song-avg]')).toContainText('4.0');
+  await expect(card(an, A).locator('[data-test=song-gold]')).toHaveCount(0);
+  // The message tools offer stars instead of emoji on a song card: 5 stars turn it gold.
+  const msgA = chi.locator('.msg', { has: card(chi, A) });
+  await msgA.hover();
+  await msgA.locator('[data-test=tool-star]').nth(4).click();
+  await expect(card(an, A).locator('[data-test=song-avg]')).toContainText('5.0');
+  await expect(card(an, A).locator('[data-test=song-gold]')).toBeVisible();
+  await expect(an.locator('.msg', { has: card(an, A) }).locator('[data-test=tool-star]')).toHaveCount(0); // not on my own pick
   // …and vote to hear it again: more than half of the people here (An + Chi) puts it back on.
   await card(an, A).locator('[data-test=song-yes]').click();
   await expect(card(chi, A).locator('[data-test=song-yes]')).toContainText('1');
@@ -341,8 +349,17 @@ test('listening together: a shared YouTube queue, first come first played', asyn
   await card(chi, A).locator('[data-test=song-yes]').click();
   await expect(an.locator('[data-test=now-playing]')).toHaveAttribute('data-v', A);
   await expect(card(an, A)).toContainText('Đang phát');
+  await expect(card(an, A).locator('[data-test=song-link]')).toHaveAttribute('href', 'https://www.youtube.com/watch?v=' + A);
+  // Enough "yes" again while it plays: it plays once more after this time, not cut short.
+  await card(an, A).locator('[data-test=song-yes]').click(); // take my vote back…
+  await expect(card(chi, A).locator('[data-test=song-vote-note]')).toContainText('để phát lại sau bài này');
+  await card(an, A).locator('[data-test=song-yes]').click(); // …and give it again: 2 of 2
+  await expect(card(chi, A).locator('[data-test=song-vote-note]')).toContainText('sẽ phát lại lần nữa (vị trí 1');
+  await expect(an.locator('[data-test=now-playing]')).toHaveAttribute('data-v', A);
+  await expect(an.locator('[data-test=now-playing]')).toContainText('1 bài chờ');
   if (process.env.SKIN_SHOTS) {
-    await card(chi, B).scrollIntoViewIfNeeded();
+    await card(chi, A).scrollIntoViewIfNeeded();
+    await chi.locator('.msg', { has: card(chi, A) }).hover();
     await chi.screenshot({ path: `${process.env.SKIN_SHOTS}/music-cards.png` });
   }
 });

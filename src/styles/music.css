@@ -72,7 +72,8 @@
 .np-line { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .np-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-weight: 600; font-size: 13px; padding: 0; background: none; border: 0; cursor: pointer; }
 .np-title:hover { text-decoration: underline; }
-.np-by { flex: none; white-space: nowrap; }
+.np-by { flex: 0 10 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np-line .np-title { flex: 0 1 auto; min-width: 60px; }
 .np-prog { display: flex; align-items: center; gap: 6px; }
 .np-prog.seek { cursor: pointer; }
 .np-time { font-variant-numeric: tabular-nums; font-size: 11px; flex: none; }
@@ -90,6 +91,8 @@
 .sc-cover { width: 96px; height: 54px; flex: none; object-fit: cover; border-radius: 6px; background: #0002; }
 .sc-main { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .sc-tag { font-size: 11px; font-weight: 700; letter-spacing: .02em; color: var(--accent, #0c66e4); }
+.sc-title { color: inherit; text-decoration: none; }
+.sc-title:hover { text-decoration: underline; color: var(--accent, #0c66e4); }
 .sc-title { font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .sc-ch, .sc-muted { opacity: .7; font-size: 12px; }
 .sc-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -109,6 +112,26 @@
 .xl .sc-tag, .xl .sc-btn.on { color: #217346; }
 .xl .sc-btn.on { background: #217346; color: #fff; }
 .xl .song-card { padding: 4px 0; }
+
+/* a 5-star song: gold card with a glowing frame and a passing shine */
+.song-card.gold { position: relative; overflow: hidden; padding: 12px; border: 2px solid #e0a100; border-radius: 14px; color: #3a2a00;
+  background: linear-gradient(135deg, #fff8dc 0%, #ffe48a 45%, #fff1b8 100%);
+  box-shadow: 0 0 0 3px #f5c54255, 0 6px 20px #e0a10066; }
+.song-card.gold::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(110deg, transparent 35%, #ffffffb0 50%, transparent 65%); transform: translateX(-100%); animation: sc-shine 3.5s ease-in-out infinite; }
+@keyframes sc-shine { 60%, 100% { transform: translateX(100%); } }
+.song-card.gold .sc-tag { color: #9a6b00; }
+.song-card.gold .sc-avg { color: #9a6b00; }
+.song-card.gold .sc-btn { border-color: #c99a2e; }
+.song-card.gold .sc-btn.on { background: #b98500; }
+.song-card.gold .sc-title:hover { color: #7a5200; }
+.sc-badge { align-self: flex-start; padding: 2px 10px; border-radius: 10px; background: linear-gradient(90deg, #c98a00, #f2c230); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-shadow: 0 1px 1px #0003; }
+.bubble:has(> .song-card.gold) { background: none; box-shadow: none; padding: 0; border: 0; }
+.vs-inline .song-card.gold { border-color: #e0a100; background: linear-gradient(135deg, #fff8dc, #ffe48a); color: #3a2a00; }
+@media (prefers-reduced-motion: reduce) { .song-card.gold::after { animation: none; display: none; } }
+/* stars in place of emoji reactions on a song card's tools */
+.tool.star, .em.star { font-size: 18px; color: #b8b8b8; }
+.tool.star.on, .em.star.on, .tool.star:hover, .em.star:hover { color: #f5b301; }
 
 /* ---- MusicMini in the skins ---- */
 .mm { display: flex; align-items: center; gap: 6px; min-width: 0; }
