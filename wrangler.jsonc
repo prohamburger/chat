@@ -19,7 +19,7 @@
     "VAPID_PUBLIC_KEY": "BCzwHyP-EExCcrR9v-ubzE3ud5heMYMeOWN14ZvA-pEmCkBEWgtj3wN0Re6pv8m4TK6CLU-KfeLLQN9ZCiLXoEw",
     "VAPID_SUBJECT": "https://chat-nhanh.bacuong1107.workers.dev",
     // Google sign-in: the OAuth client ID (public). Empty = sign-in hidden.
-    "GOOGLE_CLIENT_ID": ""
+    "GOOGLE_CLIENT_ID": "24249089129-hpopdp7q4k45a3p94ko2jumgp2cl1u3q.apps.googleusercontent.com"
   },
   "observability": { "enabled": true }
 }
