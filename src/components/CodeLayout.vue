@@ -104,13 +104,34 @@ onUnmounted(() => removeEventListener('click', closeMenu));
 
 /* ---- editor: one message per line ---- */
 const msgs = computed(() => chat.messages);
-type Line = { kind: 'day'; text: string } | { kind: 'msg'; m: Message; i: number };
+/* A run of messages by one person becomes one block of code (an array, a function, a log group…);
+   a lone message is a single statement. Code lines (block open/close) belong to the run's author. */
+type Line =
+  | { kind: 'day'; text: string }
+  | { kind: 'code'; m: Message; toks: Tok[]; text: string; first: boolean }
+  | { kind: 'msg'; m: Message; i: number; pre: Tok[]; post: Tok[]; first: boolean; inner: boolean };
 const lines = computed<Line[]>(() => {
   const out: Line[] = [];
-  msgs.value.forEach((m, i) => {
-    if (i === 0 || dayKey(msgs.value[i - 1].ts) !== dayKey(m.ts)) out.push({ kind: 'day', text: dayLabel(m.ts) });
-    out.push({ kind: 'msg', m, i });
-  });
+  const list = msgs.value;
+  let i = 0;
+  while (i < list.length) {
+    const m = list[i];
+    if (i === 0 || dayKey(list[i - 1].ts) !== dayKey(m.ts)) out.push({ kind: 'day', text: dayLabel(m.ts) });
+    let j = i + 1;
+    while (j < list.length && list[j].uid === m.uid && dayKey(list[j].ts) === dayKey(m.ts) && list[j].ts - list[j - 1].ts <= 10 * 60_000) j++;
+    const w = ident(m);
+    if (j - i === 1) {
+      const [pre, post] = SHAPES[hash(m.id) % SHAPES.length](w, out.length + 1);
+      out.push({ kind: 'msg', m, i, pre, post, first: true, inner: false });
+    } else {
+      const b = BLOCKS[hash(m.id) % BLOCKS.length](w);
+      const code = (toks: Tok[], first: boolean): Line => ({ kind: 'code', m, toks, text: toks.map((t) => t[1]).join(''), first });
+      out.push(code(b.open, true));
+      for (let k = i; k < j; k++) out.push({ kind: 'msg', m: list[k], i: k, pre: b.pre, post: b.post, first: false, inner: true });
+      out.push(code(b.close, false));
+    }
+    i = j;
+  }
   return out;
 });
 /** One colour per person in this room, in order of first appearance (no two alike up to 8 people). */
@@ -120,18 +141,19 @@ const authorColor = computed(() => {
   for (const m of msgs.value) if (!map.has(m.uid)) map.set(m.uid, BLAME[map.size % BLAME.length]);
   return map;
 });
-/** First line of a run of messages by the same person (the blame column names them there). */
-function groupStart(n: number) {
-  const cur = lines.value[n], prev = lines.value[n - 1];
-  return cur.kind === 'msg' && (!prev || prev.kind !== 'msg' || prev.m.uid !== cur.m.uid || cur.m.ts - prev.m.ts > 10 * 60_000);
-}
 const selId = ref<string | null>(null);
 const selMsg = computed(() => msgs.value.find((m) => m.id === selId.value) || null);
 const selLine = computed(() => lines.value.findIndex((l) => l.kind === 'msg' && l.m.id === selId.value) + 1);
 const mine = (m: Message) => m.uid === identity.uid;
 const handle = (m: Message) => (mine(m) ? 'bạn' : m.name);
 /* Each message is shown as one statement; the shape is picked from its id so it never changes. */
-type Tok = [cls: 'k' | 'v' | 'f' | 'p' | 's' | 'n', text: string];
+/** Token: k keyword, v variable, w the sender's name, f function, p punctuation, s string, n number. */
+type Tok = [cls: 'k' | 'v' | 'w' | 'f' | 'p' | 's' | 'n', text: string];
+function hash(s: string) {
+  let h = 0;
+  for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h;
+}
 /** A valid identifier from a display name: "Bình Trần" → "binhTran", me → "me". */
 function ident(m: Message): string {
   if (mine(m)) return 'me';
@@ -139,25 +161,27 @@ function ident(m: Message): string {
   const id = words.map((w, i) => (i ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w.toLowerCase())).join('') || 'user';
   return /^\d/.test(id) ? '_' + id : id;
 }
+/** A lone message: one statement around its string. */
 const SHAPES: ((w: string, n: number) => [Tok[], Tok[]])[] = [
-  (w) => [[['v', w], ['p', '.'], ['f', 'say'], ['p', '(']], [['p', ');']]],
-  (w) => [[['k', 'await '], ['v', 'chat'], ['p', '.'], ['f', 'send'], ['p', '('], ['v', w], ['p', ', ']], [['p', ');']]],
-  (_w, n) => [[['k', 'const '], ['v', 'msg' + n], ['p', ' = ']], [['p', ';']]],
-  (w) => [[['v', 'console'], ['p', '.'], ['f', 'log'], ['p', '('], ['s', `"[${w}]"`], ['p', ', ']], [['p', ');']]],
-  (w) => [[['f', 'emit'], ['p', '('], ['s', "'message'"], ['p', ', { '], ['v', 'from'], ['p', ': '], ['v', w], ['p', ', '], ['v', 'text'], ['p', ': ']], [['p', ' });']]],
-  (w) => [[['k', 'if '], ['p', '('], ['v', w], ['p', '.'], ['v', 'online'], ['p', ') '], ['f', 'notify'], ['p', '(']], [['p', ');']]],
-  (w) => [[['v', 'socket'], ['p', '.'], ['f', 'emit'], ['p', '('], ['s', "'msg'"], ['p', ', '], ['v', w], ['p', '.'], ['v', 'id'], ['p', ', ']], [['p', ');']]],
-  (w) => [[['v', 'log'], ['p', '.'], ['f', 'info'], ['p', '('], ['v', w], ['p', ', ']], [['p', ');']]],
-  (w) => [[['k', 'return '], ['v', w], ['p', '.'], ['f', 'reply'], ['p', '(']], [['p', ');']]],
-  (w, n) => [[['v', 'thread'], ['p', '['], ['n', String(n)], ['p', '] = '], ['v', w], ['p', '.'], ['f', 'post'], ['p', '(']], [['p', ');']]],
-  (w) => [[['k', 'await '], ['v', w], ['p', '?.'], ['f', 'write'], ['p', '?.(']], [['p', ');']]],
-  (w) => [[['v', 'queue'], ['p', '.'], ['f', 'push'], ['p', '({ '], ['v', 'by'], ['p', ': '], ['v', w], ['p', ', '], ['v', 'body'], ['p', ': ']], [['p', ' });']]],
+  (w) => [[['w', w], ['p', '.'], ['f', 'say'], ['p', '(']], [['p', ');']]],
+  (w) => [[['k', 'await '], ['v', 'chat'], ['p', '.'], ['f', 'send'], ['p', '('], ['w', w], ['p', ', ']], [['p', ');']]],
+  (w) => [[['v', 'log'], ['p', '.'], ['f', 'info'], ['p', '('], ['w', w], ['p', ', ']], [['p', ');']]],
+  (w) => [[['k', 'return '], ['w', w], ['p', '.'], ['f', 'reply'], ['p', '(']], [['p', ');']]],
+  (w, n) => [[['v', 'thread'], ['p', '['], ['n', String(n)], ['p', '] = '], ['w', w], ['p', '.'], ['f', 'post'], ['p', '(']], [['p', ');']]],
+  (w) => [[['f', 'emit'], ['p', '('], ['s', "'message'"], ['p', ', { '], ['v', 'from'], ['p', ': '], ['w', w], ['p', ', '], ['v', 'text'], ['p', ': ']], [['p', ' });']]],
 ];
-function shape(m: Message, n: number): [Tok[], Tok[]] {
-  let h = 0;
-  for (const c of m.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return SHAPES[h % SHAPES.length](ident(m), n);
-}
+/** A run of messages by one person: a block opened once, one line per message, closed once. */
+type Block = { open: Tok[]; pre: Tok[]; post: Tok[]; close: Tok[] };
+const IN: Tok = ['p', '  '];
+const BLOCKS: ((w: string) => Block)[] = [
+  (w) => ({ open: [['k', 'await '], ['v', 'chat'], ['p', '.'], ['f', 'sendAll'], ['p', '('], ['w', w], ['p', ', [']], pre: [IN], post: [['p', ',']], close: [['p', ']);']] }),
+  (w) => ({ open: [['k', 'export const '], ['v', w + 'Notes'], ['p', ' = [']], pre: [IN], post: [['p', ',']], close: [['p', '];']] }),
+  (w) => ({ open: [['k', 'function '], ['f', w + 'Says'], ['p', '() {']], pre: [IN, ['w', w], ['p', '.'], ['f', 'say'], ['p', '(']], post: [['p', ');']], close: [['p', '}']] }),
+  (w) => ({ open: [['v', 'log'], ['p', '.'], ['f', 'group'], ['p', '('], ['w', w], ['p', ', () => {']], pre: [IN, ['v', 'log'], ['p', '.'], ['f', 'info'], ['p', '(']], post: [['p', ');']], close: [['p', '});']] }),
+  (w) => ({ open: [['v', 'queue'], ['p', '.'], ['f', 'push'], ['p', '(']], pre: [IN, ['p', '{ '], ['v', 'by'], ['p', ': '], ['w', w], ['p', ', '], ['v', 'body'], ['p', ': ']], post: [['p', ' },']], close: [['p', ');']] }),
+  (w) => ({ open: [['k', 'for await '], ['p', '('], ['k', 'const '], ['v', 'line'], ['k', ' of '], ['p', '[']], pre: [IN], post: [['p', ',']], close: [['p', ']) '], ['w', w], ['p', '.'], ['f', 'send'], ['p', '('], ['v', 'line'], ['p', ');']] }),
+];
+const tokClass = (t: Tok, m: Message) => 'tk-' + t[0] + (t[0] === 'w' && mine(m) ? ' tk-me' : '');
 /** A string literal that stays valid: "…" with \" inside, or a `template` for several lines. */
 const quote = (t: string) => (t.includes('\n') ? '`' : '"');
 const escaped = (t: string) => (t.includes('\n') ? t.replace(/[`\\]/g, '\\$&') : t.replace(/["\\]/g, '\\$&'));
@@ -310,14 +334,22 @@ const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.jo
             <div v-if="chat.hasOlder" class="vs-line vs-older"><span class="vs-gb" /><span class="ln" /><code class="tk-c">{{ chat.loadingOlder ? '// đang tải tin cũ…' : '// cuộn lên để tải tin cũ hơn' }}</code></div>
             <template v-for="(l, n) in lines" :key="l.kind === 'msg' ? l.m.id : 'd' + n">
               <div v-if="l.kind === 'day'" class="vs-line"><span class="vs-gb" /><span class="ln">{{ n + 1 }}</span><code class="tk-c">// ── {{ l.text }} ──</code></div>
+              <div v-else-if="l.kind === 'code'" class="vs-line">
+                <span class="vs-gb" :class="{ first: l.first }" :style="{ '--who': authorColor.get(l.m.uid) }" :title="handle(l.m) + ' · ' + new Date(l.m.ts).toLocaleString('vi-VN')">
+                  <template v-if="l.first"><b>{{ handle(l.m) }}</b><small>{{ fmtTime(l.m.ts) }}</small></template>
+                </span>
+                <span class="ln">{{ n + 1 }}</span>
+                <code><span v-for="(t, k) in l.toks" :key="k" :class="tokClass(t, l.m)">{{ t[1] }}</span></code>
+              </div>
               <div v-else class="vs-line vs-msg" :class="{ sel: selId === l.m.id, mine: mine(l.m), deleted: l.m.deleted }" :data-id="l.m.id" @click="pick(l.m)" @dblclick="mine(l.m) ? edit(l.m) : reply(l.m)">
-                <span class="vs-gb" :class="{ first: groupStart(n) }" :style="{ '--who': authorColor.get(l.m.uid) }" :title="handle(l.m) + ' · ' + new Date(l.m.ts).toLocaleString('vi-VN')">
-                  <template v-if="groupStart(n)"><b>{{ handle(l.m) }}</b><small>{{ fmtTime(l.m.ts) }}</small></template>
+                <span class="vs-gb" :class="{ first: l.first }" :style="{ '--who': authorColor.get(l.m.uid) }" :title="handle(l.m) + ' · ' + new Date(l.m.ts).toLocaleString('vi-VN')">
+                  <template v-if="l.first"><b>{{ handle(l.m) }}</b><small>{{ fmtTime(l.m.ts) }}</small></template>
                 </span>
                 <span class="ln">{{ n + 1 }}</span>
                 <code>
+                  <template v-if="l.inner"><span class="tk-p">{{ IN[1] }}</span></template>
                   <span v-if="l.m.re && !l.m.deleted" class="tk-c">/* ↪ {{ l.m.re.name }}: {{ l.m.re.text }} */ </span>
-                  <span v-for="(t, k) in shape(l.m, n + 1)[0]" :key="'a' + k" :class="'tk-' + t[0] + (t[0] === 'v' && t[1] === ident(l.m) ? ' tk-who' + (mine(l.m) ? ' tk-me' : '') : '')">{{ t[1] }}</span>
+                  <span v-for="(t, k) in l.pre.slice(l.inner ? 1 : 0)" :key="'a' + k" :class="tokClass(t, l.m)">{{ t[1] }}</span>
                   <i v-if="l.m.deleted" class="tk-c">/* tin nhắn đã thu hồi */</i>
                   <img v-else-if="l.m.st" class="vs-sticker" :src="stickerUrl(l.m.st)" alt="sticker" />
                   <template v-else-if="l.m.img">
@@ -327,7 +359,7 @@ const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.jo
                   <span v-else-if="l.m.file" class="vs-inline"><FileCard :file="l.m.file" /></span>
                   <span v-else-if="l.m.voice" class="vs-inline"><VoicePlayer :voice="l.m.voice" /></span>
                   <span v-else class="tk-s">{{ quote(l.m.text) }}<RichText :text="escaped(l.m.text)" :query="chat.searchQ" />{{ quote(l.m.text) }}</span>
-                  <span v-for="(t, k) in shape(l.m, n + 1)[1]" :key="'b' + k" :class="'tk-' + t[0]">{{ t[1] }}</span>
+                  <span v-for="(t, k) in l.post" :key="'b' + k" :class="tokClass(t, l.m)">{{ t[1] }}</span>
                   <span v-if="l.m.edited && !l.m.deleted" class="vs-blame">đã sửa</span>
                   <span v-if="reacts(l.m)" class="vs-reacts">{{ reacts(l.m) }}</span>
                 </code>
@@ -342,7 +374,7 @@ const typingLine = computed(() => (chat.typingNames.length ? chat.typingNames.jo
             </template>
             <div class="vs-line vs-cursor"><span class="vs-gb" /><span class="ln">{{ lines.length + 1 }}</span><code><i class="caret" /></code></div>
           </div>
-          <div class="vs-minimap" aria-hidden="true"><i v-for="l in lines.slice(-120)" :key="(l.kind === 'msg' ? l.m.id : l.text) + 'mm'" :class="l.kind === 'day' ? 'c' : l.kind === 'msg' && mine(l.m) ? 'mm-me' : ''" :style="{ width: Math.min(100, 12 + (l.kind === 'msg' ? msgPreview(l.m).length : l.text.length)) + '%' }" /></div>
+          <div class="vs-minimap" aria-hidden="true"><i v-for="(l, k) in lines.slice(-120)" :key="k" :class="l.kind === 'day' ? 'c' : mine(l.m) ? 'mm-me' : ''" :style="{ width: Math.min(100, 12 + (l.kind === 'msg' ? msgPreview(l.m).length : l.text.length)) + '%' }" /></div>
         </div>
 
         <section v-if="panelOpen" class="vs-panel">

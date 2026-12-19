@@ -102,14 +102,16 @@
 .tk-f { color: #dcdcaa; }       /* function */
 .tk-p { color: #d4d4d4; }       /* punctuation */
 .tk-n { color: #b5cea8; }       /* number */
-.tk-who { color: #4ec9b0; } .tk-who.tk-me { color: #4fc1ff; } /* the sender */
+.tk-w { color: #4ec9b0; } .tk-w.tk-me { color: #4fc1ff; } /* the sender */
 .tk-s { color: #ce9178; }
 .vs-msg.deleted code { opacity: .7; }
 .vs-blame { margin-left: 20px; color: #ffffff59; font-style: italic; font-size: 13px; }
 /* Blame column: who wrote each line, named on the first line of their run, with a colour bar per person. */
-.vs-gb { width: 150px; flex: none; display: flex; align-items: baseline; gap: 8px; padding: 0 8px 0 10px; border-left: 3px solid var(--who, transparent); background: #ffffff05; font: 12px/20px 'Segoe UI', sans-serif; color: var(--fg2); overflow: hidden; white-space: nowrap; user-select: none; }
-.vs-gb.first { box-shadow: inset 0 1px 0 #ffffff12; }
-.vs-gb b { font-weight: 400; color: var(--who, #c5c5c5); overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+.vs-gb { position: relative; width: 140px; flex: none; display: flex; align-items: baseline; gap: 8px; padding: 0 10px 0 12px; font: 12px/20px 'Segoe UI', sans-serif; color: var(--fg2); overflow: hidden; white-space: nowrap; user-select: none; }
+.vs-gb::before { content: ''; position: absolute; left: 4px; top: 0; bottom: 0; width: 2px; background: var(--who, transparent); opacity: .55; }
+.vs-gb.first::before { top: 4px; }
+.vs-gb b { font-weight: 400; color: #a8a8a8; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+.vs-gb b::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--who); vertical-align: 1px; }
 .vs-gb small { color: #7a7a7a; font-size: 11px; flex: none; }
 .vs-msg.sel .vs-gb { background: #ffffff0d; }
 .vs-reacts { margin-left: 10px; padding: 0 6px; border-radius: 3px; background: #2d2d30; font-size: 12px; }
