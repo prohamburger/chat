@@ -4,6 +4,7 @@ import { useAccountStore, type Person } from '@/stores/account';
 import { useAppStore } from '@/stores/app';
 import type { Room } from '@/types';
 import Avatar from './Avatar.vue';
+import MusicNotes from './MusicNotes.vue';
 import ColTabs from './ColTabs.vue';
 import Icon from './Icon.vue';
 
@@ -30,6 +31,7 @@ function unreadOf(p: Person) {
   const room = app.rooms.find((x) => x.dm === p.id);
   return room ? app.unread[room.r] || 0 : 0;
 }
+const dmRoom = (p: Person) => app.rooms.find((x) => x.dm === p.id)?.r;
 async function unfriend(p: Person) {
   const ok = await app.ask({ title: 'Huỷ kết bạn với ' + p.name + '?', ok: 'Huỷ kết bạn', danger: true, input: false });
   if (ok) await account.removeFriend(p);
@@ -65,7 +67,7 @@ async function unfriend(p: Person) {
       <h4 class="list-label">Bạn bè <small>({{ account.friends.length }})</small></h4>
       <ul class="people">
         <li v-for="p in account.friends" :key="p.id" class="friend" :data-friend="p.email" @click="chat(p)">
-          <Avatar :name="p.name" :uid="'u_' + p.id" :size="40" />
+          <span class="av-wrap"><Avatar :name="p.name" :uid="'u_' + p.id" :size="40" /><MusicNotes :r="dmRoom(p)" /></span>
           <span class="people-name">{{ p.name }}<small>{{ p.email }}</small></span>
           <span v-if="unreadOf(p)" class="badge" data-test="badge" :title="unreadOf(p) + ' tin nhắn chưa đọc'">{{ unreadOf(p) > 99 ? '99+' : unreadOf(p) }}</span>
           <button class="icon-btn sm accent" title="Nhắn tin" @click.stop="chat(p)"><Icon name="chat" :size="18" /></button>

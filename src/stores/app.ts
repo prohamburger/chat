@@ -11,6 +11,7 @@ import type { Message, Room } from '@/types';
 import { identity } from '@/services/identity';
 import * as store from '@/services/storage';
 import { ding } from '@/services/sound';
+import { sanitizeMusic } from '@/stores/music';
 import { createServerBus, type ServerBus } from '@/services/server-bus';
 import { currentSubscription, pushSupported, shareRoomsWithWorker, subscribePush, unsubscribePush, isIos, isStandalone } from '@/services/push';
 
@@ -89,6 +90,8 @@ export const useAppStore = defineStore('app', () => {
 
   /* ---- background rooms (unread badges) ---- */
   const bgBuses = new Map<string, ServerBus>();
+  /** Rooms (listened to in the background) whose shared music is playing now. */
+  const musicOn = reactive<Record<string, boolean>>({});
   let currentRoom = '';
   let pushSub: PushSubscriptionJSON | null = null;
 
@@ -97,10 +100,13 @@ export const useAppStore = defineStore('app', () => {
     // Listen to the most recently active rooms (by last message or opening), not just the first ones stored.
     const active = (x: Room) => Math.max(previewOf(x.r)?.ts || 0, x.t || 0, x.c || 0);
     const want = new Map(rooms.value.filter((x) => x.k && x.r !== current).sort((a, b) => active(b) - active(a)).slice(0, BG_ROOMS_MAX).map((x) => [x.r, x]));
-    for (const [r, b] of bgBuses) if (!want.has(r)) { b.close(); bgBuses.delete(r); }
+    for (const [r, b] of bgBuses) if (!want.has(r)) { b.close(); bgBuses.delete(r); if (r !== current) delete musicOn[r]; }
     for (const [r, x] of want) {
       if (bgBuses.has(r)) continue;
-      const bus = createServerBus(r, x.k, { onEvent: (t, d) => onBackground(r, t, d) }, { listen: true, after: null });
+      const bus = createServerBus(r, x.k, {
+        onEvent: (t, d) => onBackground(r, t, d),
+        onMusic: (v) => { const s = sanitizeMusic(v); musicOn[r] = !!s.now && s.play; },
+      }, { listen: true, after: null });
       if (pushSub) bus.setPush(pushSub);
       bgBuses.set(r, bus);
     }
@@ -216,7 +222,7 @@ export const useAppStore = defineStore('app', () => {
   return {
     myName, setMyName,
     rooms, unread, lastMsg, reloadFromStorage, upsertRoom, removeRoom, setUnread, notePreview, previewOf, persistRooms,
-    syncBackground, unsubscribeRoom,
+    syncBackground, unsubscribeRoom, musicOn,
     toastText, toast, dialog, ask, closeDialog, lightbox,
     listOpen, view, infoOpen, toggleInfo, theme, setTheme, skin, setSkin,
     canInstall, install,

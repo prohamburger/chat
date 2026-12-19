@@ -9,6 +9,7 @@ import type { Room } from '@/types';
 import Avatar from './Avatar.vue';
 import ColTabs from './ColTabs.vue';
 import Icon from './Icon.vue';
+import MusicNotes from './MusicNotes.vue';
 
 const app = useAppStore();
 const chat = useChatStore();
@@ -47,7 +48,7 @@ const typingHere = computed(() => chat.typingNames.length ? chat.typingNames[0] 
     </div>
     <ul class="room-list">
       <li v-for="it in items" :key="it.room.r" class="room" :class="{ active: it.isCurrent, unread: it.unread > 0 }" :data-room="it.room.r" @click="emit('open', it.room)">
-        <Avatar :name="it.room.name" :uid="it.room.dm ? 'u_' + it.room.dm : undefined" :size="46" :initials="2" />
+        <span class="av-wrap"><Avatar :name="it.room.name" :uid="it.room.dm ? 'u_' + it.room.dm : undefined" :size="46" :initials="2" /><MusicNotes :r="it.room.r" /></span>
         <div class="room-main">
           <div class="room-top">
             <span class="room-name">{{ it.room.name }}</span>

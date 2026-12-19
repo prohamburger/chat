@@ -286,6 +286,26 @@ test('listening together: a shared YouTube queue, first come first played', asyn
   await expect(binh.locator('[data-test=now-playing]')).toHaveAttribute('data-v', second);
   await expect(binh.locator('[data-test=music-queue]')).toHaveCount(0);
 
+  // The compact bar's controls act for everybody; the room list shows notes for a room playing music.
+  await an.click('[data-test=np-toggle]');
+  await expect(binh.locator('[data-test=now-playing] .np-cover')).not.toHaveClass(/on/);
+  await expect(an.locator(`[data-room] [data-test=music-notes]`)).toHaveCount(0);
+  await an.click('[data-test=np-toggle]');
+  await expect(an.locator(`.room.active [data-test=music-notes]`)).toBeVisible();
+  // Binh moves to another room: the music room, now in the background, still shows its notes.
+  await binh.click('[data-test=new-room]');
+  await binh.fill('.dlg input', 'Phòng khác');
+  await binh.click('.dlg button[type=submit]');
+  await expect(binh.locator('[data-test=room-name]')).toHaveText('Phòng khác');
+  await expect(binh.locator('.room:not(.active) [data-test=music-notes]')).toBeVisible({ timeout: 15_000 });
+  await expect(binh.locator('.room.active [data-test=music-notes]')).toHaveCount(0);
+  if (process.env.SKIN_SHOTS) {
+    await an.click('[data-test=info]'); // close the info: show the frame docked under the bar
+    await an.waitForTimeout(1500);
+    await an.screenshot({ path: `${process.env.SKIN_SHOTS}/music-bar.png` });
+    await binh.screenshot({ path: `${process.env.SKIN_SHOTS}/music-list.png` });
+  }
+
   // Someone joining later gets the same state.
   const chi = await join(browser, 'Chi', hash);
   await expect(chi.locator('[data-test=now-playing]')).toHaveAttribute('data-v', second, { timeout: 15_000 });

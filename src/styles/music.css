@@ -25,28 +25,57 @@
 .music-label { margin: 12px 0 6px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .music-i { width: 20px; text-align: center; color: var(--muted); font-size: 12px; flex: none; }
 
-/* now-playing line under the room header */
-.now-playing { display: flex; align-items: center; gap: 6px; margin-top: 6px; min-width: 0; font-size: 13px; color: var(--muted); }
-.now-playing .np-ic { color: var(--muted); flex: none; }
-.now-playing .np-ic.on { color: var(--accent); animation: np-beat 1.2s ease-in-out infinite; }
-@keyframes np-beat { 50% { transform: scale(1.18); } }
-.np-title { min-width: 0; max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-weight: 500; font-size: 13px; padding: 0; background: none; border: 0; cursor: pointer; }
-.np-title:hover { text-decoration: underline; }
-.np-by { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.np-listen { flex: none; height: 24px; padding: 0 10px; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 600; border: 0; cursor: pointer; }
-.np-listen.on { background: var(--accent-soft); color: var(--accent); }
+/* notes floating up from the avatar of a room playing music (room list, friends) */
+.av-wrap { position: relative; display: inline-flex; flex: none; }
+.mnotes { position: absolute; right: -3px; bottom: -3px; width: 18px; height: 18px; pointer-events: none; z-index: 1; }
+.mnotes b { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 12px; line-height: 1; box-shadow: 0 0 0 2px var(--panel); animation: mbeat 1s ease-in-out infinite; }
+.mnotes i { position: absolute; left: 3px; bottom: 6px; font-style: normal; font-weight: 800; font-size: 16px; line-height: 1; color: var(--accent); opacity: 0; text-shadow: 0 0 3px var(--panel), 0 0 1px var(--panel); animation: mnote 2.4s ease-out infinite; }
+.mnotes i:nth-of-type(2) { font-size: 14px; animation-delay: .8s; }
+.mnotes i:nth-of-type(3) { font-size: 15px; animation-delay: 1.6s; }
+@keyframes mnote {
+  0% { transform: translate(0, 0) rotate(-12deg) scale(.7); opacity: 0; }
+  12% { opacity: 1; }
+  70% { opacity: .9; }
+  100% { transform: translate(12px, -40px) rotate(18deg) scale(1.1); opacity: 0; }
+}
+.mnotes i:nth-of-type(2) { animation-name: mnote2; }
+@keyframes mnote2 {
+  0% { transform: translate(0, 0) rotate(10deg) scale(.7); opacity: 0; }
+  12% { opacity: 1; }
+  70% { opacity: .9; }
+  100% { transform: translate(-10px, -38px) rotate(-15deg) scale(1.05); opacity: 0; }
+}
+@keyframes mbeat { 50% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .mnotes b, .mnotes i { animation: none; } }
 
-/* floating player: the YouTube player stays visible (at least 200×200, per YouTube's terms) */
-.music-float { position: fixed; right: 16px; bottom: 96px; z-index: 60; width: 300px; border-radius: 14px; overflow: hidden; background: #111; color: #eee; box-shadow: 0 10px 30px rgba(0,0,0,.35); font-size: 13px; }
-.music-float.left { right: auto; left: 16px; }
-@media (min-width: 761px) { .music-float.right.shift { right: 352px; } } /* clear of the room info column */
-.music-float-head, .music-float-bar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; }
-.music-float-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+/* compact music bar under the room header */
+.now-playing { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 6px 8px; max-width: 560px; border-radius: 12px; background: var(--panel-2); font-size: 12px; color: var(--muted); }
+.np-cover { width: 40px; height: 30px; border-radius: 6px; object-fit: cover; flex: none; }
+.np-cover.on { box-shadow: 0 0 0 2px var(--accent); }
+.np-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.np-line { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.np-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-weight: 600; font-size: 13px; padding: 0; background: none; border: 0; cursor: pointer; }
+.np-title:hover { text-decoration: underline; }
+.np-by { flex: none; white-space: nowrap; }
+.np-prog { display: flex; align-items: center; gap: 6px; }
+.np-prog.seek { cursor: pointer; }
+.np-time { font-variant-numeric: tabular-nums; font-size: 11px; flex: none; }
+.np-track { flex: 1; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.np-track i { display: block; height: 100%; background: var(--accent); transition: width .5s linear; }
+.np-ctl { display: flex; align-items: center; gap: 2px; flex: none; }
+.np-ctl .np-play { background: var(--accent); color: var(--on-accent); border-radius: 50%; }
+.np-listen { margin-left: 4px; height: 26px; padding: 0 10px; border-radius: 13px; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 600; border: 0; cursor: pointer; }
+.np-listen.on { background: var(--accent-soft); color: var(--accent); }
+@media (max-width: 640px) { .np-by, .np-ctl [data-test=np-back], .np-ctl [data-test=np-fwd] { display: none; } }
+
+/* YouTube frame: kept visible and at least 200×200, per YouTube's terms. Hangs under the
+   music bar (top/left set inline), or sits in the bottom-right corner. */
+.music-float { position: fixed; right: 16px; bottom: 96px; z-index: 60; width: 200px; border-radius: 12px; overflow: hidden; background: #111; color: #eee; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.music-float.docked { right: auto; bottom: auto; }
+.music-frame { width: 200px; height: 200px; background: #000; }
+.music-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+.music-float-bar { display: flex; align-items: center; gap: 2px; padding: 3px 4px; }
 .music-float .icon-btn { color: #ddd; }
 .music-float .icon-btn:hover { background: rgba(255,255,255,.12); }
-.music-frame { width: 300px; height: 200px; background: #000; }
-.music-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
-.music-time { font-variant-numeric: tabular-nums; color: #bbb; }
-.music-by { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #999; }
-.music-vol { width: 70px; accent-color: #fff; }
-@media (max-width: 640px) { .music-float, .music-float.left { left: 8px; right: 8px; width: auto; bottom: 84px; } .music-frame { width: 100%; } }
+.music-vol { flex: 1; min-width: 0; accent-color: #fff; }
+

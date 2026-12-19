@@ -34,9 +34,22 @@ function loadApi(): Promise<YTNamespace> {
 const music = useMusicStore();
 const app = useAppStore();
 const host = ref<HTMLElement>();
-const side = ref<'right' | 'left'>('right');
 const now = computed(() => music.state.now);
 const show = computed(() => music.listening && !!now.value);
+/** Under the header's music bar when docked there and the bar is on screen, else a corner. */
+const spot = ref<{ top: number; left: number } | null>(null);
+function place() {
+  const a = music.anchor;
+  if (!show.value || music.dock !== 'header' || !a?.isConnected) { spot.value = null; return; }
+  const r = a.getBoundingClientRect();
+  if (!r.width) { spot.value = null; return; }
+  const left = Math.max(8, Math.min(r.left, window.innerWidth - 208));
+  if (spot.value?.top !== r.bottom + 6 || spot.value.left !== left) spot.value = { top: r.bottom + 6, left };
+}
+const placer = setInterval(place, 300);
+window.addEventListener('resize', place);
+onUnmounted(() => { clearInterval(placer); window.removeEventListener('resize', place); });
+watch(() => [music.anchor, music.dock, show.value], () => setTimeout(place));
 let player: YTPlayer | null = null;
 let ready = false;
 let loadedId = '';
@@ -79,9 +92,10 @@ function sync() {
   const p = player, t = now.value, s = music.state;
   if (!p || !ready || !t) return;
   const want = music.position();
-  if (loadedId !== t.id) { loadedId = t.id; p.loadVideoById({ videoId: t.v, startSeconds: want }); if (!s.play) setTimeout(() => p.pauseVideo(), 800); return; }
+  if (loadedId !== t.id) { loadedId = t.id; music.duration = 0; p.loadVideoById({ videoId: t.v, startSeconds: want }); if (!s.play) setTimeout(() => p.pauseVideo(), 800); return; }
   const st = p.getPlayerState(); // 1 playing, 2 paused, 3 buffering, 0 ended, 5 cued, -1 unstarted
   const d = p.getDuration();
+  if (d > 0 && Math.abs(music.duration - d) > 1) music.duration = d;
   if (s.play && d > 0 && want > d + 3) return void music.ended(t.id); // it ended while nobody was listening
   const off = Math.abs(p.getCurrentTime() - want);
   if (s.play) {
@@ -98,27 +112,21 @@ watch(() => [now.value?.id, music.state.play, music.state.pos, music.state.at], 
 watch(() => music.volume, (v) => { if (ready) player?.setVolume(v); });
 onUnmounted(destroy);
 
-const elapsed = ref(0);
-const tick = setInterval(() => { elapsed.value = music.position(); }, 1000);
-onUnmounted(() => clearInterval(tick));
-const fmt = (s: number) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const inCorner = computed(() => !spot.value);
+const style = computed(() => (spot.value ? { top: spot.value.top + 'px', left: spot.value.left + 'px' } : undefined));
 </script>
 
 <template>
-  <div v-if="show && now" class="music-float" :class="[side, { shift: app.infoOpen && app.skin === 'basic' }]" data-test="music-player">
-    <div class="music-float-head">
-      <Icon name="music" :size="16" />
-      <span class="music-float-title" :title="now.t">{{ now.t }}</span>
-      <button class="icon-btn xs" title="Đổi góc" @click="side = side === 'right' ? 'left' : 'right'">⇆</button>
-      <button class="icon-btn xs" title="Tắt nhạc ở máy tôi" aria-label="Tắt nhạc ở máy tôi" data-test="music-close" @click="music.listening = false"><Icon name="close" :size="14" /></button>
-    </div>
+  <div v-if="show && now" class="music-float" :class="{ docked: !inCorner }" :style="style" data-test="music-player">
     <div ref="host" class="music-frame" />
     <div class="music-float-bar">
-      <button v-if="music.canControl" class="icon-btn xs" :title="music.state.play ? 'Tạm dừng cho cả phòng' : 'Phát tiếp cho cả phòng'" data-test="music-toggle" @click="music.toggle()"><Icon :name="music.state.play ? 'pause' : 'play'" :size="18" /></button>
-      <button v-if="music.canControl" class="icon-btn xs" title="Bài tiếp theo" data-test="music-skip" @click="music.skip()"><Icon name="skip" :size="18" /></button>
-      <span class="music-time">{{ fmt(elapsed) }}</span>
-      <span class="music-by">{{ now.n }} chọn</span>
+      <template v-if="inCorner && music.canControl">
+        <button class="icon-btn xs" :title="music.state.play ? 'Tạm dừng cho cả phòng' : 'Phát tiếp cho cả phòng'" data-test="music-toggle" @click="music.toggle()"><Icon :name="music.state.play ? 'pause' : 'play'" :size="16" /></button>
+        <button class="icon-btn xs" title="Bài tiếp theo" data-test="music-skip" @click="music.skip()"><Icon name="skip" :size="16" /></button>
+      </template>
       <input class="music-vol" type="range" min="0" max="100" :value="music.volume" title="Âm lượng (chỉ máy bạn)" aria-label="Âm lượng" @input="music.setVolume(Number(($event.target as HTMLInputElement).value))" />
+      <button v-if="music.anchor" class="icon-btn xs" :title="inCorner ? 'Đưa video về dưới thanh nhạc' : 'Đưa video xuống góc màn hình'" @click="music.setDock(inCorner ? 'header' : 'corner')"><Icon name="pip" :size="14" /></button>
+      <button class="icon-btn xs" title="Tắt nhạc ở máy tôi" aria-label="Tắt nhạc ở máy tôi" data-test="music-close" @click="music.listening = false"><Icon name="close" :size="14" /></button>
     </div>
   </div>
 </template>

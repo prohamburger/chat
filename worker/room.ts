@@ -232,9 +232,9 @@ export class ChatRoom extends DurableObject<Env> {
         if (!me.listen) {
           const items = this.sql.exec('SELECT key, ts, data FROM kv ORDER BY ts').toArray().map((r) => [r.key, r.ts, r.data]);
           if (items.length) reply({ op: 'kv', items });
-          const music = this.music();
-          if (music) reply({ op: 'mstate', ...music });
         }
+        const music = this.music(); // listeners too: the room list shows which rooms play music
+        if (music) reply({ op: 'mstate', ...music });
         return reply({ op: 'synced', last, first, now: Date.now() });
       }
       case 'older': {
@@ -295,7 +295,7 @@ export class ChatRoom extends DurableObject<Env> {
         }
         const next = { ver: (m.ver as number) + 1, ts: Date.now(), e: m.e };
         this.sql.exec('INSERT OR REPLACE INTO music (id, ver, ts, data) VALUES (1, ?, ?, ?)', next.ver, next.ts, next.e);
-        this.broadcast({ op: 'mstate', ...next }, (x) => !x.listen);
+        this.broadcast({ op: 'mstate', ...next }, () => true); // listeners too (room list's music notes)
         reply({ op: 'mres', ref, ok: true });
         await this.touch();
         return;

@@ -14,7 +14,7 @@
  * playing may pause, seek or skip it. Rooms without an owner: everyone may do everything.
  */
 import { defineStore } from 'pinia';
-import { computed, ref, watch } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 import { clean, randId } from '@/lib/text';
 import { identity } from '@/services/identity';
 import { useAccountStore } from './account';
@@ -77,7 +77,14 @@ export const useMusicStore = defineStore('music', () => {
   const ver = computed(() => chat.music?.ver || 0);
   /** I chose to hear it in this room (browsers only start sound after a click). */
   const listening = ref(false);
-  watch(() => chat.current?.r, () => { listening.value = false; }); // a new room: ask again
+  watch(() => chat.current?.r, () => { listening.value = false; duration.value = 0; }); // a new room: ask again
+  /** Length of the song playing, once the player here knows it (0: unknown). */
+  const duration = ref(0);
+  /** Where the video frame sits: under the header's music bar, or in a screen corner. */
+  const dock = ref<'header' | 'corner'>(localStorage.getItem('cn_music_dock') === 'corner' ? 'corner' : 'header');
+  function setDock(d: 'header' | 'corner') { dock.value = d; localStorage.setItem('cn_music_dock', d); }
+  /** The header's music bar, which the frame hangs below (none in layouts without it). */
+  const anchor = shallowRef<HTMLElement | null>(null);
   const volume = ref(Number(localStorage.getItem('cn_vol') ?? 70));
   function setVolume(v: number) { volume.value = Math.min(100, Math.max(0, v)); localStorage.setItem('cn_vol', String(volume.value)); }
 
@@ -159,5 +166,5 @@ export const useMusicStore = defineStore('music', () => {
     return update((s) => (s.now?.id === id ? startNext(s) : null));
   }
 
-  return { state, ver, listening, volume, setVolume, ownerUid, isOwner, canRemove, canControl, canBump, position, add, remove, bump, toggle, seek, skip, ended };
+  return { state, ver, listening, duration, dock, setDock, anchor, volume, setVolume, ownerUid, isOwner, canRemove, canControl, canBump, position, add, remove, bump, toggle, seek, skip, ended };
 });

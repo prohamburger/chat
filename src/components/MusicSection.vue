@@ -5,11 +5,14 @@
  */
 import { computed, ref, watch } from 'vue';
 import { SERVER_URL } from '@/config';
+import { useChatStore } from '@/stores/chat';
 import { useMusicStore, videoIdOf, type VideoInfo } from '@/stores/music';
 import Icon from './Icon.vue';
 
 const music = useMusicStore();
 const open = ref(false);
+const chat = useChatStore();
+watch(() => chat.current?.r, () => { open.value = false; q.value = ''; results.value = []; note.value = ''; });
 const q = ref('');
 const suggestions = ref<string[]>([]);
 const results = ref<VideoInfo[]>([]);
